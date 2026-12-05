@@ -24,6 +24,11 @@ export function useLogout() {
       setTimeout(() => setError(""), 5000);
       return;
     }
+    try {
+      sessionStorage.setItem("ep-logged-out", "1");
+    } catch {
+      // private mode: the homepage may briefly redirect; harmless
+    }
     router.replace("/");
     // Clear after the navigation has started so the dashboard doesn't
     // re-render as "signed out" and redirect to /login.

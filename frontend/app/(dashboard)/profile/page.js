@@ -8,6 +8,7 @@ import { initials, formatDate } from "@/lib/format";
 import Select from "@/components/ui/Select";
 import { NIGERIAN_STATES } from "@/lib/states";
 import { passwordStrength } from "@/lib/password";
+import AccountMenu from "@/components/AccountMenu";
 
 export default function ProfilePage() {
   const { user, saveProfile, savePassword } = useAuth();
@@ -132,6 +133,8 @@ export default function ProfilePage() {
           Manage your personal information and account security.
         </p>
       </header>
+
+      <AccountMenu />
 
       {/* Identity card */}
       <section className="card card-hover flex flex-col items-center gap-4 p-6 sm:flex-row sm:gap-6 sm:p-7">

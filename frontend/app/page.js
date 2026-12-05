@@ -327,6 +327,18 @@ export default function HomePage() {
   const { user } = useAuth();
   const [catalogue, setCatalogue] = useState(null);
 
+  // Signed-in customers live in the app, not on the marketing site.
+  useEffect(() => {
+    let justLoggedOut = false;
+    try {
+      justLoggedOut = sessionStorage.getItem("ep-logged-out") === "1";
+      if (justLoggedOut && !user) sessionStorage.removeItem("ep-logged-out");
+    } catch {
+      // ignore
+    }
+    if (user && !justLoggedOut) window.location.replace("/dashboard");
+  }, [user]);
+
   useEffect(() => {
     getPlans()
       .then((all) => setCatalogue(all || []))

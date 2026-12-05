@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Wifi, Phone, History, UserRound, Settings, LogOut, Home, ChevronLeft, Wallet, BarChart3, Tv, Zap, GraduationCap, Gift } from "lucide-react";
+import { LayoutDashboard, Wifi, Phone, History, UserRound, Settings, LogOut, ChevronLeft, Wallet, BarChart3, Tv, Zap, GraduationCap, Gift } from "lucide-react";
 import Logo from "@/components/Logo";
 import WalletPill from "@/components/WalletBalance";
-import UserMenu from "@/components/UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import BackgroundGradient from "@/components/BackgroundGradient";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -43,8 +42,11 @@ function MobileTabBar({ pathname }) {
   return (
     <nav
       aria-label="Primary"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-50 from-60% to-transparent px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-4 lg:hidden"
     >
+      {/* Page colour under and below the bar, down to the very bottom edge
+          (also covers the strip phone browsers reveal while scrolling). */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-24 bg-slate-50" />
       {/* Floating pill. Keeps clear of the phone's home indicator. */}
       <ul className="pointer-events-auto mx-auto grid h-[68px] max-w-md grid-cols-4 gap-1 rounded-full border border-slate-200/80 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
         {TAB_ITEMS.map((tab) => {
@@ -239,13 +241,6 @@ export default function DashboardShell({ children }) {
               <p className="truncate text-xs text-ink-500">{user.email}</p>
             </div>
           </div>
-          <Link
-            href="/"
-            className="focus-ring flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 hover:bg-slate-100 hover:text-ink-900"
-          >
-            <Home size={19} className="text-ink-400" aria-hidden="true" />
-            Back to website
-          </Link>
           <button
             type="button"
             onClick={openLogout}
@@ -289,14 +284,18 @@ export default function DashboardShell({ children }) {
               {!["/dashboard", "/wallet"].includes(pathname) && <WalletPill className="mr-0.5 sm:mr-1" />}
               <ThemeToggle className="hidden lg:inline-flex" />
               <NotificationBell />
-              <span className="ml-1">
-                <UserMenu onLogoutRequest={openLogout} />
-              </span>
+              <Link
+                href="/profile"
+                aria-label="Account"
+                className="focus-ring press ml-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-500 via-sky-500 to-indigo-500 text-xs font-bold brand-contrast"
+              >
+                {initials(user.name)}
+              </Link>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:py-8">
+        <main className="flex-1 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:py-8">
           {/* Keyed by route: only the page content fades in on navigation —
               the sidebar and header stay put and never re-animate. */}
           <div key={pathname} className="route-enter mx-auto max-w-6xl">

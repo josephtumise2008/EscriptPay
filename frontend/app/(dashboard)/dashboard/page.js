@@ -28,6 +28,7 @@ import { describePlan } from "@/components/PlanList";
 import InstallApp from "@/components/InstallApp";
 import GiftBoxCard from "@/components/GiftBox";
 import TopUpPeople from "@/components/TopUpPeople";
+import { BUSINESS } from "@/lib/data";
 
 // Home fits one phone screen (OPay-style): wallet, people, services, one
 // swipeable banner. Nothing below the fold.
@@ -46,7 +47,7 @@ const MORE = [
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { label: "Betting", icon: Trophy, tag: "Soon" },
   { href: "/history", label: "Orders", icon: ReceiptText },
-  { href: "/#contact", label: "Help", icon: CircleHelp },
+  { href: `mailto:${BUSINESS.supportEmail}?subject=${encodeURIComponent("EscriptPay help")}`, label: "Help", icon: CircleHelp, external: true },
   { href: "/profile", label: "More", icon: LayoutGrid },
 ];
 
@@ -316,6 +317,13 @@ export default function DashboardPage() {
               <span key={s.label} className={`${cls} opacity-60`} aria-label={`${s.label}, coming soon`}>
                 {body}
               </span>
+            );
+          }
+          if (s.external) {
+            return (
+              <a key={s.label} href={s.href} className={`focus-ring press ${cls}`}>
+                {body}
+              </a>
             );
           }
           return (

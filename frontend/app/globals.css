@@ -235,6 +235,8 @@ html.js [data-reveal-stagger].is-visible > * {
 }
 
 html {
+  /* Same as the page, so phone edges and overscroll never show a different colour. */
+  background-color: var(--color-slate-50);
   scroll-behavior: smooth;
   /* Anchor jumps (/#faq, /#contact …) stop below the sticky 64px header. */
   scroll-padding-top: 5rem;
