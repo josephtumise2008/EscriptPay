@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -12,9 +11,13 @@ import {
   Zap,
   GraduationCap,
   UserPlus,
+  Wallet,
+  Trophy,
   ReceiptText,
   CircleHelp,
+  LayoutGrid,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { HideBalanceButton } from "@/components/WalletBalance";
 import { useWallet } from "@/lib/wallet-context";
@@ -26,6 +29,9 @@ import InstallApp from "@/components/InstallApp";
 import GiftBoxCard from "@/components/GiftBox";
 import TopUpPeople from "@/components/TopUpPeople";
 
+// Home fits one phone screen (OPay-style): wallet, people, services, one
+// swipeable banner. Nothing below the fold.
+
 const MAIN = [
   { href: "/buy-data", label: "Data", icon: Wifi },
   { href: "/buy-airtime", label: "Airtime", icon: Phone },
@@ -33,26 +39,29 @@ const MAIN = [
   { href: "/electricity", label: "Electricity", icon: Zap },
 ];
 
-// Second row of the services card. Everything else is one tap away elsewhere
-// (Rewards tab, wallet card, avatar menu), so the home screen fits a phone
-// without scrolling.
 const MORE = [
   { href: "/exam-pins", label: "Exam PINs", icon: GraduationCap },
+  { gift: true, label: "Gift box", icon: Gift, tag: "New" },
   { href: "/refer", label: "Invite", icon: UserPlus },
+  { href: "/wallet", label: "Wallet", icon: Wallet },
+  { label: "Betting", icon: Trophy, tag: "Soon" },
   { href: "/history", label: "Orders", icon: ReceiptText },
   { href: "/#contact", label: "Help", icon: CircleHelp },
+  { href: "/profile", label: "More", icon: LayoutGrid },
 ];
+
+const accent = "text-[#0e7490] dark:text-[#67e8f9]";
 
 // ₦ 12,450 .00 — naira big, symbol and kobo smaller (banking-app style).
 function Balance() {
   const { balance, hidden } = useWallet();
   if (balance === null) {
-    return <span aria-label="Loading balance" className="mt-1 inline-block h-8 w-40 animate-pulse rounded-lg bg-[#ffffff]/25" />;
+    return <span aria-label="Loading balance" className="inline-block h-7 w-36 animate-pulse rounded-lg bg-[#ffffff]/25" />;
   }
   if (hidden) {
     return (
-      <span aria-label="Balance hidden" className="flex items-center gap-2 leading-none">
-        <span className="text-xl font-semibold opacity-90">₦</span>
+      <span aria-label="Balance hidden" className="flex h-[30px] items-center gap-2 leading-none">
+        <span className="text-lg font-semibold opacity-90">₦</span>
         <span aria-hidden="true" className="flex gap-1.5">
           {[0, 1, 2, 3, 4].map((i) => (
             <span key={i} className="h-2.5 w-2.5 rounded-full bg-[#ffffff]" />
@@ -66,9 +75,9 @@ function Balance() {
     .split(".");
   return (
     <span className="flex items-baseline gap-[3px] font-semibold leading-none tracking-[-0.005em] tabular-nums" aria-label={`₦${naira}.${kobo}`}>
-      <span className="text-xl opacity-90">₦</span>
-      <span className="text-[32px]">{naira}</span>
-      <span className="text-lg opacity-80">.{kobo}</span>
+      <span className="text-lg opacity-90">₦</span>
+      <span className="text-[30px]">{naira}</span>
+      <span className="text-base opacity-80">.{kobo}</span>
     </span>
   );
 }
@@ -101,9 +110,79 @@ function useCheapest1GB() {
   return price;
 }
 
-const accent = "text-[#0e7490] dark:text-[#67e8f9]";
+// One banner slot, swipe or wait for the next (like OPay's promo strip).
+function Banners({ cheapest }) {
+  const slides = [
+    {
+      href: "/refer",
+      title: (
+        <>
+          Invite friends, earn <span className={accent}>₦100</span> each
+        </>
+      ),
+      sub: "Paid when they add ₦500 or more.",
+      cta: "Invite",
+    },
+    {
+      href: "/buy-data",
+      title: "Cheapest data today",
+      sub: cheapest ? `1GB from ${formatNaira(cheapest)}. Every network.` : "Bundles for MTN, Airtel, Glo and 9mobile.",
+      cta: "Buy",
+    },
+    {
+      href: "/history",
+      title: "Order not arrived?",
+      sub: "Tell us which one and we'll sort it out.",
+      cta: "Get help",
+    },
+  ];
+  const ref = useRef(null);
+  const [index, setIndex] = useState(0);
 
-// Daily gift box opens over the home screen instead of below it.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = reduce
+      ? null
+      : setInterval(() => {
+          const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length;
+          el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+        }, 5000);
+    return () => timer && clearInterval(timer);
+  }, [slides.length]);
+
+  return (
+    <section aria-label="Offers" className="relative [@media(max-height:700px)]:hidden">
+      <div
+        ref={ref}
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {slides.map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="focus-ring flex h-[74px] w-full shrink-0 snap-center items-center gap-3 bg-[linear-gradient(120deg,#ede9fe,#cffafe)] px-4 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold text-ink-900">{s.title}</span>
+              <span className="block truncate text-[12.5px] text-ink-500">{s.sub}</span>
+            </span>
+            <span className="ep-gradient inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-bold text-[#ffffff]">{s.cta}</span>
+          </Link>
+        ))}
+      </div>
+      <div className="pointer-events-none absolute bottom-1.5 left-0 right-0 flex justify-center gap-1" aria-hidden="true">
+        {slides.map((s, i) => (
+          <span key={s.href} className={`h-1 rounded-full transition-all ${i === index ? "w-3.5 bg-[#6366f1]" : "w-1 bg-ink-300"}`} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// Daily gift box opens over the home screen.
 function GiftSheet({ onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -143,15 +222,15 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto -mt-2 max-w-2xl space-y-2.5 lg:mt-0 lg:space-y-3.5">
       <h1 className="sr-only">Home</h1>
 
       {/* Wallet */}
       <section
         aria-label="Wallet"
-        className="ep-gradient relative overflow-hidden rounded-[26px] px-4 pb-3.5 pt-4 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
+        className="ep-gradient relative overflow-hidden rounded-[24px] px-4 pb-3 pt-3.5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
-        <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-16 -top-12 h-56 w-56 opacity-[0.12]">
+        <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
           <path
             d="M32 14l-13.4 13.4a3.4 3.4 0 004.8 4.8L36.8 18.8a6.6 6.6 0 00-9.3-9.3L13.6 24a9.6 9.6 0 0013.6 13.6"
             stroke="#ffffff"
@@ -162,31 +241,31 @@ export default function DashboardPage() {
         </svg>
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-1 text-sm text-[#ffffff]/90">
+            <p className="flex h-6 items-center gap-0.5 text-[13px] text-[#ffffff]/90">
               Wallet balance
-              <HideBalanceButton className="h-7 w-7 text-[#ffffff]/90 hover:bg-[#ffffff]/15" size={16} />
+              <HideBalanceButton className="h-6 w-6 text-[#ffffff]/90 hover:bg-[#ffffff]/15" size={15} />
             </p>
             <Link href="/wallet" aria-label="Open wallet" className="focus-ring mt-1 flex items-center gap-1 rounded-lg">
               <Balance />
-              <ChevronRight size={18} className="opacity-80" aria-hidden="true" />
+              <ChevronRight size={17} className="opacity-80" aria-hidden="true" />
             </Link>
           </div>
           <Link
             href="/wallet?fund=1"
-            className="focus-ring press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ffffff] px-4 text-sm font-bold text-[#4338ca] hover:bg-[#f5f3ff]"
+            className="focus-ring press inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#ffffff] px-3.5 text-[13px] font-bold text-[#4338ca] hover:bg-[#f5f3ff]"
           >
-            <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
             Add money
           </Link>
         </div>
         <button
           type="button"
           onClick={() => setGiftOpen(true)}
-          className="focus-ring press relative mt-3.5 flex h-[46px] w-full items-center gap-2.5 rounded-2xl bg-[#ffffff]/[0.16] pl-3.5 pr-1.5 text-left hover:bg-[#ffffff]/[0.22]"
+          className="focus-ring press relative mt-3 flex h-[42px] w-full items-center gap-2 rounded-2xl bg-[#ffffff]/[0.16] pl-3 pr-1 text-left hover:bg-[#ffffff]/[0.22]"
         >
-          <Gift size={21} strokeWidth={1.8} aria-hidden="true" />
-          <span className="flex-1 text-sm">Daily gift box</span>
-          <span className="inline-flex h-[34px] items-center rounded-full bg-[#ffffff] px-3.5 text-[13px] font-bold text-[#4338ca]">
+          <Gift size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="flex-1 text-[13px]">Daily gift box</span>
+          <span className="inline-flex h-[34px] items-center rounded-full bg-[#ffffff] px-3.5 text-[12.5px] font-bold text-[#4338ca]">
             Open today&apos;s gift
           </span>
         </button>
@@ -196,74 +275,58 @@ export default function DashboardPage() {
         <InstallApp variant="banner" />
       </div>
 
-      <div id="people">
-        <TopUpPeople />
-      </div>
+      <TopUpPeople />
 
-      {/* Services: main buys on top, the rest below */}
-      <nav aria-label="Services" className="card rounded-3xl px-2 py-4">
-        <div className="grid grid-cols-4 gap-2">
-          {MAIN.map((m) => (
-            <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-2 rounded-2xl text-[13px] font-medium text-ink-900">
-              <span className="ep-gradient flex h-[54px] w-[54px] items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_20px_-10px_rgb(99_102_241/0.7)]">
-                <m.icon size={25} aria-hidden="true" />
-              </span>
-              {m.label}
-            </Link>
-          ))}
-        </div>
-        <div className="mt-4 grid grid-cols-4 gap-2 border-t border-slate-100 pt-3.5">
-          {MORE.map((s) => (
-            <Link key={s.href} href={s.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[12.5px] text-ink-700">
-              <s.icon size={24} strokeWidth={1.6} className={accent} aria-hidden="true" />
-              {s.label}
-            </Link>
-          ))}
-        </div>
+      {/* Main buys */}
+      <nav aria-label="Buy" className="card grid grid-cols-4 gap-1 rounded-3xl px-1.5 py-3">
+        {MAIN.map((m) => (
+          <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[13px] font-medium text-ink-900">
+            <span className="ep-gradient flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
+              <m.icon size={23} aria-hidden="true" />
+            </span>
+            {m.label}
+          </Link>
+        ))}
       </nav>
 
-      {/* Invite */}
-      <Link
-        href="/refer"
-        className="focus-ring press hidden items-center lg:flex gap-3.5 rounded-3xl bg-[linear-gradient(120deg,#ede9fe,#cffafe)] p-[18px] dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
-      >
-        <span className="flex flex-1 flex-col gap-1">
-          <span className="text-lg font-bold leading-snug tracking-[-0.01em] text-ink-900">
-            Invite friends, earn <span className={accent}>₦100</span> each
-          </span>
-          <span className="text-[13.5px] text-ink-500">Paid to your wallet when they add ₦500 or more.</span>
-        </span>
-        <span className="ep-gradient inline-flex h-10 items-center rounded-full px-[18px] text-sm font-bold text-[#ffffff]">Invite</span>
-      </Link>
-
-      {/* Today */}
-      <section aria-labelledby="today-heading" className="hidden space-y-3 pt-1.5 lg:block">
-        <h2 id="today-heading" className="px-1 text-lg font-semibold text-ink-900">Today on EscriptPay</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <Link href="/history" className="card focus-ring press flex min-h-[176px] flex-col justify-between rounded-3xl p-4">
-            <span className="flex flex-col gap-1.5">
-              <span className="text-[17px] font-bold leading-snug text-ink-900">Order not arrived?</span>
-              <span className="text-[13.5px] leading-snug text-ink-500">Tell us which one and we&apos;ll sort it out for you.</span>
-            </span>
-            <span className="ep-gradient inline-flex h-[38px] items-center self-start rounded-full px-5 text-sm font-bold text-[#ffffff]">Get help</span>
-          </Link>
-          <Link href="/buy-data" className="card focus-ring press flex min-h-[176px] flex-col justify-between rounded-3xl p-4">
-            <span className="flex flex-col gap-1.5">
-              <span className="text-[17px] font-bold leading-snug text-ink-900">Cheapest data</span>
-              <span className="text-[13.5px] leading-snug text-ink-500">
-                {cheapest ? (
-                  <>
-                    1GB from <span className={`font-semibold ${accent}`}>{formatNaira(cheapest)}</span>. Every network.
-                  </>
-                ) : (
-                  "Bundles for MTN, Airtel, Glo and 9mobile."
+      {/* Other services */}
+      <nav aria-label="More services" className="card grid grid-cols-4 gap-x-1 gap-y-3 rounded-3xl px-1.5 py-3">
+        {MORE.map((s) => {
+          const body = (
+            <>
+              <span className="relative flex h-7 items-center">
+                <s.icon size={25} strokeWidth={1.5} className={accent} aria-hidden="true" />
+                {s.tag && (
+                  <span className="ep-gradient absolute -top-2 left-4 rounded-full px-1.5 py-px text-[9px] font-bold leading-[13px] text-[#ffffff]">{s.tag}</span>
                 )}
               </span>
-            </span>
-            <span className="inline-flex h-[38px] items-center self-start rounded-full bg-ink-900 px-5 text-sm font-bold text-white">Buy</span>
-          </Link>
-        </div>
-      </section>
+              {s.label}
+            </>
+          );
+          const cls = "flex flex-col items-center gap-1 rounded-2xl text-[12px] text-ink-800";
+          if (s.gift) {
+            return (
+              <button key={s.label} type="button" onClick={() => setGiftOpen(true)} className={`focus-ring press ${cls}`}>
+                {body}
+              </button>
+            );
+          }
+          if (!s.href) {
+            return (
+              <span key={s.label} className={`${cls} opacity-60`} aria-label={`${s.label}, coming soon`}>
+                {body}
+              </span>
+            );
+          }
+          return (
+            <Link key={s.label} href={s.href} className={`focus-ring press ${cls}`}>
+              {body}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Banners cheapest={cheapest} />
 
       {giftOpen && <GiftSheet onClose={() => setGiftOpen(false)} />}
     </div>
