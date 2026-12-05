@@ -154,7 +154,7 @@ function Banners({ cheapest }) {
   }, [slides.length]);
 
   return (
-    <section aria-label="Offers" className="relative [@media(max-height:700px)]:hidden">
+    <section aria-label="Offers" className="relative shrink-0 [@media(max-height:700px)]:hidden">
       <div
         ref={ref}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -222,14 +222,16 @@ export default function DashboardPage() {
     if (new URLSearchParams(window.location.search).get("gift") === "1") setGiftOpen(true);
   }, []);
 
+  // Phones: exactly the space between the header and the tab bar, so the
+  // cards stretch down to the bar on tall screens and stay compact on short ones.
   return (
-    <div className="mx-auto -mt-2 max-w-2xl space-y-2.5 lg:mt-0 lg:space-y-3.5">
+    <div className="mx-auto -mt-2 flex min-h-[calc(100dvh-var(--top-inset)-3.5rem-0.75rem-6rem-env(safe-area-inset-bottom))] max-w-2xl flex-col gap-2.5 lg:mt-0 lg:min-h-0 lg:gap-3.5">
       <h1 className="sr-only">Home</h1>
 
       {/* Wallet */}
       <section
         aria-label="Wallet"
-        className="ep-gradient relative overflow-hidden rounded-[24px] px-4 pb-3 pt-3.5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
+        className="ep-gradient relative shrink-0 overflow-hidden rounded-[24px] px-4 pb-3 pt-3.5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
         <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
           <path
@@ -276,10 +278,10 @@ export default function DashboardPage() {
         <InstallApp variant="banner" />
       </div>
 
-      <TopUpPeople />
+      <TopUpPeople className="flex flex-1 flex-col justify-center lg:flex-none" />
 
       {/* Main buys */}
-      <nav aria-label="Buy" className="card grid grid-cols-4 gap-1 rounded-3xl px-1.5 py-3">
+      <nav aria-label="Buy" className="card grid flex-1 grid-cols-4 content-center gap-1 rounded-3xl px-1.5 py-3 lg:flex-none">
         {MAIN.map((m) => (
           <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[13px] font-medium text-ink-900">
             <span className="ep-gradient flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
@@ -291,7 +293,7 @@ export default function DashboardPage() {
       </nav>
 
       {/* Other services */}
-      <nav aria-label="More services" className="card grid grid-cols-4 gap-x-1 gap-y-3 rounded-3xl px-1.5 py-3">
+      <nav aria-label="More services" className="card grid flex-[1.6] grid-cols-4 content-evenly gap-x-1 gap-y-3 rounded-3xl px-1.5 py-3 lg:flex-none">
         {MORE.map((s) => {
           const body = (
             <>

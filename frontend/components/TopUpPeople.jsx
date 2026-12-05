@@ -164,7 +164,7 @@ function PersonDialog({ person, onClose, onSaved }) {
   );
 }
 
-export default function TopUpPeople() {
+export default function TopUpPeople({ className = "" }) {
   const { user } = useAuth();
   const key = user ? `u:${user.id}:numbers` : null;
   const [saved, setSaved] = useState(null);
@@ -207,7 +207,7 @@ export default function TopUpPeople() {
   const buyHref = (p) => `/buy-data?phone=${encodeURIComponent(toLocalNumber(p.phone))}${p.network ? `&network=${encodeURIComponent(p.network)}` : ""}`;
 
   return (
-    <section aria-labelledby="people-heading" className="card rounded-3xl px-3 pb-3 pt-3.5">
+    <section aria-labelledby="people-heading" className={`card rounded-3xl px-3 pb-3 pt-3.5 ${className}`}>
       <div className="mb-2.5 flex items-baseline justify-between px-1">
         <h2 id="people-heading" className="text-[15px] font-semibold text-ink-900">Top up your people</h2>
         <button type="button" onClick={() => setEditing((v) => !v)} aria-pressed={editing} className="focus-ring rounded-lg px-1 text-[13px] font-medium text-ink-500 hover:text-ink-800">
