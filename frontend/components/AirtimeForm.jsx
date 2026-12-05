@@ -23,7 +23,7 @@ const makeReference = () =>
     ? crypto.randomUUID()
     : `ref_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
-export default function AirtimeForm({ initialNetwork = "", initialAmount = "" }) {
+export default function AirtimeForm({ initialNetwork = "", initialAmount = "", initialPhone = "" }) {
   const router = useRouter();
   const startingNetwork = KNOWN_NETWORKS.includes(initialNetwork) ? initialNetwork : "MTN";
   const parsedAmount = Number(initialAmount);
@@ -35,7 +35,7 @@ export default function AirtimeForm({ initialNetwork = "", initialAmount = "" })
   const [network, setNetwork] = useState(startingNetwork);
   const [amount, setAmount] = useState(startingAmount);
   const [customAmount, setCustomAmount] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone.replace(/[^\d+]/g, "").slice(0, 14));
   const [amountError, setAmountError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -45,6 +45,12 @@ export default function AirtimeForm({ initialNetwork = "", initialAmount = "" })
   const pay = usePayWith(currentAmount);
   const { applyBalance, refresh: refreshWallet } = useWallet();
   const { detected, chooseManually, pickNumber } = useAutoNetwork(phone, setNetwork);
+
+  // Opened from "Top up your people": keep the network the number was saved with.
+  useEffect(() => {
+    if (initialPhone && KNOWN_NETWORKS.includes(initialNetwork)) pickNumber(initialPhone, initialNetwork);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Returning from Paystack with the browser Back button can restore this
   // page from cache with the button still "processing"; re-enable it.

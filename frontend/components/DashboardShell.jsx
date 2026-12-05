@@ -34,8 +34,7 @@ const NAV_ITEMS = [
 // Bottom tab bar on phones: the everyday destinations, one tap away.
 const TAB_ITEMS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard, match: ["/dashboard", "/success"] },
-  { href: "/buy-data", label: "Data", icon: Wifi, match: ["/buy-data"] },
-  { href: "/buy-airtime", label: "Airtime", icon: Phone, match: ["/buy-airtime"] },
+  { href: "/refer", label: "Rewards", icon: Gift, match: ["/refer"] },
   { href: "/history", label: "History", icon: History, match: ["/history"] },
   { href: "/profile", label: "Account", icon: UserRound, match: ["/profile", "/settings"] },
 ];
@@ -44,13 +43,10 @@ function MobileTabBar({ pathname }) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
     >
-      {/* Phone browsers (Chrome, Safari) slide their toolbars in and out
-          while scrolling; this keeps the strip below the bar covered so the
-          page never shows through underneath it. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-24 bg-white" />
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
+      {/* Floating pill. Keeps clear of the phone's home indicator. */}
+      <ul className="pointer-events-auto mx-auto grid h-[68px] max-w-md grid-cols-4 gap-1 rounded-full border border-slate-200/80 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(15_23_42/0.35)]">
         {TAB_ITEMS.map((tab) => {
           const active = tab.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
           return (
@@ -58,17 +54,13 @@ function MobileTabBar({ pathname }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`focus-ring flex h-full flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-semibold ${
-                  active ? "text-cyan-600" : "text-ink-500 hover:text-ink-800"
+                className={`focus-ring flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-[11.5px] transition-colors duration-200 ${
+                  active
+                    ? "bg-[#ede9fe] font-bold text-[#4f46e5] dark:bg-[#1e1b3a] dark:text-[#a5b4fc]"
+                    : "font-medium text-ink-500 hover:text-ink-800"
                 }`}
               >
-                <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
-                    active ? "bg-cyan-50" : ""
-                  }`}
-                >
-                  <tab.icon size={20} aria-hidden="true" />
-                </span>
+                <tab.icon size={21} strokeWidth={1.8} aria-hidden="true" />
                 {tab.label}
               </Link>
             </li>
@@ -193,6 +185,19 @@ export default function DashboardShell({ children }) {
     setPreviousUrl(recordVisit(url));
   }, [pathname]);
 
+  // "Good morning / afternoon / evening" in Lagos time, set after mount.
+  const [greeting, setGreeting] = useState("Welcome back,");
+  useEffect(() => {
+    try {
+      const hour = Number(
+        new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Lagos" }).format(new Date())
+      );
+      setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+    } catch {
+      // keep "Welcome back,"
+    }
+  }, [pathname]);
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -270,7 +275,7 @@ export default function DashboardShell({ children }) {
                     <Logo size={38} withWordmark={false} />
                   </span>
                   <span className="min-w-0 leading-tight">
-                    <span className="block text-[11px] font-medium text-ink-500 sm:text-xs">Welcome back,</span>
+                    <span className="block text-[11px] font-medium text-ink-500 sm:text-xs">{greeting}</span>
                     <span className="block truncate font-display text-[15px] font-extrabold text-ink-900 sm:text-base">
                       {firstName}
                     </span>

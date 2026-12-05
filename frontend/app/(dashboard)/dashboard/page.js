@@ -1,290 +1,257 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShoppingBag, Plus, Wallet, ChevronRight, Gift } from "lucide-react";
-import { HideBalanceButton, BalanceAmount } from "@/components/WalletBalance";
-import SummaryCard from "@/components/SummaryCard";
-import QuickActions from "@/components/QuickActions";
-import TransactionChart from "@/components/TransactionChart";
-import TransactionCard from "@/components/TransactionCard";
-import EmptyState from "@/components/EmptyState";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import { useAuth } from "@/lib/auth-context";
-import { getTransactions, errorMessage } from "@/lib/api";
+import {
+  Plus,
+  Gift,
+  Wifi,
+  Phone,
+  Tv,
+  Zap,
+  GraduationCap,
+  UserPlus,
+  Bookmark,
+  Trophy,
+  ReceiptText,
+  CircleHelp,
+  Wallet,
+  ChevronRight,
+} from "lucide-react";
+import { HideBalanceButton } from "@/components/WalletBalance";
+import { useWallet } from "@/lib/wallet-context";
+import { getPlans } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/cache";
 import { formatNaira } from "@/lib/format";
-import { computeStats, buildRangeSeries } from "@/lib/transactions";
+import { describePlan } from "@/components/PlanList";
 import InstallApp from "@/components/InstallApp";
 import GiftBoxCard from "@/components/GiftBox";
-import { readCache, writeCache } from "@/lib/cache";
+import TopUpPeople from "@/components/TopUpPeople";
 
-const RANGES = [
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "all", label: "All time" },
+const MAIN = [
+  { href: "/buy-data", label: "Data", icon: Wifi },
+  { href: "/buy-airtime", label: "Airtime", icon: Phone },
+  { href: "/cable-tv", label: "TV", icon: Tv },
+  { href: "/electricity", label: "Electricity", icon: Zap },
 ];
 
-export default function DashboardPage() {
-  const { user } = useAuth();
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [range, setRange] = useState("7d");
+const MORE = [
+  { href: "/exam-pins", label: "Exam PINs", icon: GraduationCap },
+  { href: "#gift", label: "Gift box", icon: Gift, tag: "New" },
+  { href: "/refer", label: "Invite", icon: UserPlus },
+  { href: "#people", label: "Saved", icon: Bookmark },
+  { label: "Betting", icon: Trophy, tag: "Soon" },
+  { href: "/history", label: "Orders", icon: ReceiptText },
+  { href: "/#contact", label: "Help", icon: CircleHelp },
+  { href: "/wallet", label: "Wallet", icon: Wallet },
+];
 
-  const firstName = (user?.name || "").split(" ")[0] || "there";
-  const [lagos, setLagos] = useState(null);
+// ₦ 12,450 .00 — naira big, symbol and kobo smaller (banking-app style).
+function Balance() {
+  const { balance, hidden } = useWallet();
+  if (balance === null) {
+    return <span aria-label="Loading balance" className="mt-1 inline-block h-8 w-40 animate-pulse rounded-lg bg-[#ffffff]/25" />;
+  }
+  if (hidden) {
+    return (
+      <span aria-label="Balance hidden" className="flex items-center gap-2 leading-none">
+        <span className="text-xl font-semibold opacity-90">₦</span>
+        <span aria-hidden="true" className="flex gap-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className="h-2.5 w-2.5 rounded-full bg-[#ffffff]" />
+          ))}
+        </span>
+      </span>
+    );
+  }
+  const [naira, kobo] = Number(balance || 0)
+    .toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .split(".");
+  return (
+    <span className="flex items-baseline gap-[3px] font-semibold leading-none tracking-[-0.005em] tabular-nums" aria-label={`₦${naira}.${kobo}`}>
+      <span className="text-xl opacity-90">₦</span>
+      <span className="text-[32px]">{naira}</span>
+      <span className="text-lg opacity-80">.{kobo}</span>
+    </span>
+  );
+}
 
+// Cheapest 1GB bundle across networks, from the live plan list.
+function useCheapest1GB() {
+  const [price, setPrice] = useState(null);
   useEffect(() => {
-    try {
-      const time = new Intl.DateTimeFormat("en-GB", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: "Africa/Lagos",
-      }).format(new Date());
-
-      const hour = Number(
-        new Intl.DateTimeFormat("en-GB", {
-          hour: "2-digit",
-          hour12: false,
-          timeZone: "Africa/Lagos",
-        }).format(new Date())
-      );
-
-      const period =
-        hour < 12
-          ? "Good morning"
-          : hour < 17
-            ? "Good afternoon"
-            : "Good evening";
-
-      setLagos({ time, period });
-    } catch {
-      setLagos(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const key = user ? `u:${user.id}:tx` : null;
-    // Last time's orders first (instant), then the fresh list.
-    const cached = key ? readCache(key, { persist: true }) : undefined;
-    if (cached) {
-      setTransactions(cached);
-      setLoading(false);
-    }
-    const load = async () => {
-      try {
-        const { transactions: rows } = await getTransactions();
-        if (active) {
-          setTransactions(rows);
-          if (key) writeCache(key, rows, { persist: true });
-        }
-      } catch (err) {
-        if (active) setError(errorMessage(err, "Unable to load your transactions."));
-      } finally {
-        if (active) setLoading(false);
-      }
+    const pick = (plans) => {
+      const prices = (plans || [])
+        .filter((p) => /^1\s?GB\b/i.test(describePlan(p).title) && !/night/i.test(p.name))
+        .map((p) => Number(p.price))
+        .filter((n) => n > 0);
+      if (prices.length) setPrice(Math.min(...prices));
     };
-    load();
+    const cached = readCache("plans", { persist: true, maxAgeMs: 7 * 864e5 });
+    if (cached) pick(cached);
+    let active = true;
+    getPlans()
+      .then((plans) => {
+        if (!active) return;
+        writeCache("plans", plans, { persist: true });
+        pick(plans);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, []);
+  return price;
+}
 
-  const stats = useMemo(() => computeStats(transactions), [transactions]);
-  const chartSeries = useMemo(() => buildRangeSeries(transactions, range), [transactions, range]);
-  const recent = transactions.slice(0, 5);
+const accent = "text-[#0e7490] dark:text-[#67e8f9]";
+
+export default function DashboardPage() {
+  const cheapest = useCheapest1GB();
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <h1 className="sr-only">Dashboard</h1>
+    <div className="mx-auto max-w-2xl space-y-3.5">
+      <h1 className="sr-only">Home</h1>
+
+      {/* Wallet */}
       <section
         aria-label="Wallet"
-        className="wallet-gradient relative overflow-hidden rounded-3xl p-5 brand-contrast shadow-[0_30px_60px_-34px_rgb(91_79_240/0.8)] sm:p-6"
+        className="ep-gradient relative overflow-hidden rounded-[28px] p-5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
-        <div aria-hidden="true" className="wallet-sheen pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full border border-[#ffffff]/15" />
+        <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-16 -top-12 h-56 w-56 opacity-[0.12]">
+          <path
+            d="M32 14l-13.4 13.4a3.4 3.4 0 004.8 4.8L36.8 18.8a6.6 6.6 0 00-9.3-9.3L13.6 24a9.6 9.6 0 0013.6 13.6"
+            stroke="#ffffff"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[#ffffff]/80">
-              {lagos ? `${lagos.period}, ${firstName}` : `Hello, ${firstName}`}
-            </p>
-            <p className="mt-0.5 text-xs text-[#ffffff]/65">
-              {lagos ? `${lagos.time} WAT · ${user?.state || "Lagos"}` : "Your EscriptPay wallet"}
-            </p>
-          </div>
-          <HideBalanceButton className="h-9 w-9 shrink-0 text-[#ffffff]/85 hover:bg-[#ffffff]/15 hover:text-[#ffffff]" size={18} />
-        </div>
-
-        <div className="relative mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#ffffff]/70">
-              <Wallet size={14} aria-hidden="true" />
+            <p className="flex items-center gap-1 text-sm text-[#ffffff]/90">
               Wallet balance
+              <HideBalanceButton className="h-7 w-7 text-[#ffffff]/90 hover:bg-[#ffffff]/15" size={16} />
             </p>
             <div className="mt-1.5">
-              <BalanceAmount
-                className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl"
-                skeletonClass="mt-1 h-9 w-36 bg-[#ffffff]/25"
-              />
+              <Balance />
             </div>
-          </div>
-          <div className="flex w-full gap-2.5 sm:w-auto">
-            <Link
-              href="/wallet?fund=1"
-              className="focus-ring press inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ffffff] px-5 text-sm font-bold text-[#5b21b6] shadow-[0_10px_24px_-12px_rgb(15_23_42/0.6)] hover:bg-[#f5f3ff] sm:flex-none"
-            >
-              <Plus size={17} aria-hidden="true" />
-              Fund wallet
-            </Link>
-            <Link
-              href="/wallet"
-              className="focus-ring press inline-flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-[#ffffff]/15 px-4 text-sm font-semibold text-[#ffffff] hover:bg-[#ffffff]/25 sm:flex-none"
-            >
+            <Link href="/wallet" className="focus-ring mt-2.5 inline-flex items-center gap-0.5 rounded-md text-[13px] text-[#ffffff]/85 hover:text-[#ffffff]">
               View wallet
-              <ChevronRight size={16} aria-hidden="true" />
+              <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </div>
+          <Link
+            href="/wallet?fund=1"
+            className="focus-ring press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ffffff] px-4 text-sm font-bold text-[#4338ca] hover:bg-[#f5f3ff]"
+          >
+            <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+            Add money
+          </Link>
         </div>
+        <a
+          href="#gift"
+          className="focus-ring press relative mt-4 flex h-[52px] items-center gap-2.5 rounded-[18px] bg-[#ffffff]/[0.16] pl-3.5 pr-2 hover:bg-[#ffffff]/[0.22]"
+        >
+          <Gift size={21} strokeWidth={1.8} aria-hidden="true" />
+          <span className="flex-1 text-sm">Daily gift box</span>
+          <span className="inline-flex h-9 items-center rounded-full bg-[#ffffff] px-3.5 text-[13px] font-bold text-[#4338ca]">
+            Open today&apos;s gift
+          </span>
+        </a>
       </section>
 
       <InstallApp variant="banner" />
 
-      <section aria-labelledby="quick-actions-heading">
-        <h2 id="quick-actions-heading" className="sr-only">
-          Quick actions
-        </h2>
-        <QuickActions />
-      </section>
+      <div id="people" className="scroll-mt-24">
+        <TopUpPeople />
+      </div>
 
-      <GiftBoxCard />
+      {/* Main buys */}
+      <nav aria-label="Buy" className="card grid grid-cols-4 gap-2 rounded-3xl px-2 pb-4 pt-[18px]">
+        {MAIN.map((m) => (
+          <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-2.5 rounded-2xl text-sm font-medium text-ink-900">
+            <span className="ep-gradient flex h-[60px] w-[60px] items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_20px_-10px_rgb(99_102_241/0.7)]">
+              <m.icon size={27} aria-hidden="true" />
+            </span>
+            {m.label}
+          </Link>
+        ))}
+      </nav>
 
+      {/* Other services */}
+      <nav aria-label="More services" className="card grid grid-cols-4 gap-x-2 gap-y-5 rounded-3xl px-2 py-[18px]">
+        {MORE.map((s) => {
+          const body = (
+            <>
+              <span className="relative flex h-8 items-center">
+                <s.icon size={28} strokeWidth={1.5} className={accent} aria-hidden="true" />
+                {s.tag && (
+                  <span className="ep-gradient absolute -top-2 left-5 rounded-full px-1.5 py-px text-[9.5px] font-bold text-[#ffffff]">{s.tag}</span>
+                )}
+              </span>
+              {s.label}
+            </>
+          );
+          const cls = "flex flex-col items-center gap-2 rounded-2xl text-[13px] text-ink-800";
+          return s.href ? (
+            s.href.startsWith("#") ? (
+              <a key={s.label} href={s.href} className={`focus-ring press ${cls}`}>{body}</a>
+            ) : (
+              <Link key={s.label} href={s.href} className={`focus-ring press ${cls}`}>{body}</Link>
+            )
+          ) : (
+            <span key={s.label} className={`${cls} opacity-60`} aria-label={`${s.label}, coming soon`}>{body}</span>
+          );
+        })}
+      </nav>
+
+      {/* Invite */}
       <Link
         href="/refer"
-        className="card focus-ring press group flex items-center gap-3.5 p-4 hover:border-slate-300 hover:shadow-[var(--shadow-card-hover)] sm:p-5"
+        className="focus-ring press flex items-center gap-3.5 rounded-3xl bg-[linear-gradient(120deg,#ede9fe,#cffafe)] p-[18px] dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 brand-contrast">
-          <Gift size={20} aria-hidden="true" />
+        <span className="flex flex-1 flex-col gap-1">
+          <span className="text-lg font-bold leading-snug tracking-[-0.01em] text-ink-900">
+            Invite friends, earn <span className={accent}>₦100</span> each
+          </span>
+          <span className="text-[13.5px] text-ink-500">Paid to your wallet when they add ₦500 or more.</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-sm font-bold text-ink-900 sm:text-base">Invite friends, earn ₦100 each</span>
-          <span className="block text-xs text-ink-500 sm:text-sm">You get paid when they add ₦500 or more to their wallet.</span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-ink-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        <span className="ep-gradient inline-flex h-10 items-center rounded-full px-[18px] text-sm font-bold text-[#ffffff]">Invite</span>
       </Link>
 
-      <section aria-label="Account summary">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <SummaryCard
-            icon="total"
-            title="Total Transactions"
-            value={stats.total}
-            sub={loading ? "Loading…" : "All purchases"}
-            index={1}
-          />
-          <SummaryCard
-            icon="purchased"
-            title="Data Purchased"
-            value={stats.dataPurchased}
-            sub={loading ? "Loading…" : "Successful data orders"}
-            index={2}
-          />
-          <SummaryCard
-            icon="airtime"
-            title="Airtime Purchased"
-            value={stats.airtimePurchased}
-            sub={loading ? "Loading…" : "Successful airtime orders"}
-            index={3}
-          />
-          <SummaryCard
-            icon="successful"
-            title="Successful Transactions"
-            value={`${stats.successful}/${stats.total}`}
-            sub={loading ? "Loading…" : "Completed orders"}
-            index={4}
-          />
+      {/* Today */}
+      <section aria-labelledby="today-heading" className="space-y-3 pt-1.5">
+        <h2 id="today-heading" className="px-1 text-lg font-semibold text-ink-900">Today on EscriptPay</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/history" className="card focus-ring press flex min-h-[176px] flex-col justify-between rounded-3xl p-4">
+            <span className="flex flex-col gap-1.5">
+              <span className="text-[17px] font-bold leading-snug text-ink-900">Order not arrived?</span>
+              <span className="text-[13.5px] leading-snug text-ink-500">Tell us which one and we&apos;ll sort it out for you.</span>
+            </span>
+            <span className="ep-gradient inline-flex h-[38px] items-center self-start rounded-full px-5 text-sm font-bold text-[#ffffff]">Get help</span>
+          </Link>
+          <Link href="/buy-data" className="card focus-ring press flex min-h-[176px] flex-col justify-between rounded-3xl p-4">
+            <span className="flex flex-col gap-1.5">
+              <span className="text-[17px] font-bold leading-snug text-ink-900">Cheapest data</span>
+              <span className="text-[13.5px] leading-snug text-ink-500">
+                {cheapest ? (
+                  <>
+                    1GB from <span className={`font-semibold ${accent}`}>{formatNaira(cheapest)}</span>. Every network.
+                  </>
+                ) : (
+                  "Bundles for MTN, Airtel, Glo and 9mobile."
+                )}
+              </span>
+            </span>
+            <span className="inline-flex h-[38px] items-center self-start rounded-full bg-ink-900 px-5 text-sm font-bold text-white">Buy</span>
+          </Link>
         </div>
       </section>
 
-
-      <section aria-labelledby="weekly-heading" className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="weekly-heading" className="font-display text-lg font-bold text-ink-800">
-              Spending Chart
-            </h2>
-            <div className="flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Chart range">
-              {RANGES.map((r) => (
-                <button
-                  key={r.value}
-                  type="button"
-                  onClick={() => setRange(r.value)}
-                  aria-pressed={range === r.value}
-                  className={`focus-ring rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                    range === r.value
-                      ? "bg-white text-cyan-700 shadow-sm"
-                      : "text-ink-500 hover:text-ink-700"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <TransactionChart data={chartSeries} loading={loading} period={range} />
-        </div>
-
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 id="recent-heading" className="font-display text-lg font-bold text-ink-800">
-              Recent Transactions
-            </h2>
-            <Link
-              href="/history"
-              className="focus-ring inline-flex items-center gap-1 rounded-lg text-sm font-semibold text-cyan-600 transition-colors hover:text-cyan-700"
-            >
-              View All →
-            </Link>
-          </div>
-
-          {loading ? (
-            <LoadingSpinner size={32} label="Loading transactions..." />
-          ) : error ? (
-            <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-              {error}
-            </p>
-          ) : transactions.length === 0 ? (
-            <EmptyState
-              icon={<ShoppingBag size={24} />}
-              title="No transactions yet"
-              description="Your completed purchases will appear here."
-              action={
-                <Link
-                  href="/buy-data"
-                  className="gradient-btn focus-ring inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold brand-contrast"
-                >
-                  <ShoppingBag size={16} />
-                  Buy Data
-                </Link>
-              }
-            />
-          ) : (
-            <div className="space-y-3">
-              {recent.map((t) => (
-                <TransactionCard key={t._id} transaction={t} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <p className="text-xs text-ink-400">
-        {stats.weekly > 0
-          ? `You completed ${stats.weekly} test ${stats.weekly === 1 ? "purchase" : "purchases"} this week (${formatNaira(stats.weeklyAmount)}).`
-          : "No successful purchases this week yet."}
-      </p>
+      <div id="gift" className="scroll-mt-24 pt-1.5">
+        <GiftBoxCard />
+      </div>
     </div>
   );
 }

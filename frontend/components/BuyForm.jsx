@@ -22,12 +22,12 @@ const makeReference = () =>
 
 const KNOWN_NETWORKS = ["MTN", "Airtel", "Glo", "9mobile"];
 
-export default function BuyForm({ initialNetwork = "", initialPlanId = "" }) {
+export default function BuyForm({ initialNetwork = "", initialPlanId = "", initialPhone = "" }) {
   const router = useRouter();
   const startingNetwork = KNOWN_NETWORKS.includes(initialNetwork) ? initialNetwork : "MTN";
   const [network, setNetwork] = useState(startingNetwork);
   const [selectedPlan, setSelectedPlan] = useState(null);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone.replace(/[^\d+]/g, "").slice(0, 14));
   const [phoneError, setPhoneError] = useState("");
   const [processing, setProcessing] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -41,6 +41,12 @@ export default function BuyForm({ initialNetwork = "", initialPlanId = "" }) {
     setSelectedPlan((p) => (p && p.network !== n ? null : p));
   };
   const { detected, chooseManually, pickNumber } = useAutoNetwork(phone, applyNetwork);
+
+  // Opened from "Top up your people": keep the network the number was saved with.
+  useEffect(() => {
+    if (initialPhone && KNOWN_NETWORKS.includes(initialNetwork)) pickNumber(initialPhone, initialNetwork);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Returning from Paystack with the browser Back button can restore this
   // page from cache with the button still "processing"; re-enable it.
