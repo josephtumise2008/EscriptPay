@@ -570,7 +570,7 @@ button.card:active:not(:disabled) {
   @apply relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-500 hover:bg-slate-100 hover:text-ink-800 active:scale-95;
 }
 .input-base {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-ink-800 placeholder:text-slate-400 transition-all duration-200;
+  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base sm:text-sm text-ink-800 placeholder:text-slate-400 transition-all duration-200;
 }
 .input-base:focus {
   @apply border-cyan-300 outline-none ring-4 ring-cyan-100/70;
@@ -889,19 +889,15 @@ html:not(.js) .hero-word { opacity: 1; animation: none; }
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 1; transform: none; }
 }
-.route-enter > * > * {
-  animation: route-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+.route-enter {
+  animation: route-fade 0.16s ease-out backwards;
 }
-.route-enter > * > :nth-child(2) { animation-delay: 45ms; }
-.route-enter > * > :nth-child(3) { animation-delay: 90ms; }
-.route-enter > * > :nth-child(4) { animation-delay: 135ms; }
-.route-enter > * > :nth-child(5) { animation-delay: 170ms; }
-.route-enter > * > :nth-child(n + 6) { animation-delay: 200ms; }
-/* Pages whose root isn't a stack of sections still get the rise. */
-.route-enter > :only-child:not(:has(> *)) { animation: route-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes route-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .route-enter > * > *,
-  .route-enter > :only-child { animation: none; }
+  .route-enter { animation: none; }
 }
 
 /* An open dropdown always sits above the cards that come after it, even
