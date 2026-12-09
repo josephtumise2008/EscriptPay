@@ -215,8 +215,8 @@ export default function TopUpPeople({ className = "" }) {
         </button>
       </div>
 
-      <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {people.map((p) => {
+      <ul className="grid grid-cols-5 gap-1 pb-1">
+        {people.slice(0, 4).map((p) => {
           const inner = p.empty ? (
             <>
               <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
@@ -239,7 +239,7 @@ export default function TopUpPeople({ className = "" }) {
               <span className="text-[11px] tabular-nums leading-4 text-ink-500">{lastDigits(p.phone)}</span>
             </>
           );
-          const cls = "focus-ring press flex w-[62px] shrink-0 flex-col items-center rounded-2xl pt-1 text-center";
+          const cls = "focus-ring press flex w-full min-w-0 flex-col items-center rounded-2xl pt-1 text-center";
           return (
             <li key={p.phone || `empty-${p.label}`}>
               {p.empty || (editing && p.saved) || (editing && !p.saved) ? (
@@ -255,7 +255,7 @@ export default function TopUpPeople({ className = "" }) {
           );
         })}
         <li>
-          <button type="button" onClick={() => setDialog({ label: "" })} className="focus-ring press flex w-[62px] shrink-0 flex-col items-center rounded-2xl pt-1 text-center" aria-label="Add a person">
+          <button type="button" onClick={() => setDialog({ label: "" })} className="focus-ring press flex w-full min-w-0 flex-col items-center rounded-2xl pt-1 text-center" aria-label="Add a person">
             <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
               <Plus size={20} aria-hidden="true" />
             </span>

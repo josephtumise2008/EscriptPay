@@ -187,7 +187,7 @@ export default function DashboardPage() {
   // Phones: exactly the space between the header and the tab bar, so the
   // cards stretch down to the bar on tall screens and stay compact on short ones.
   return (
-    <div className="mx-auto -mt-2 flex min-h-[calc(100dvh-var(--top-inset)-3.5rem-0.75rem-6rem-env(safe-area-inset-bottom))] max-w-2xl flex-col gap-2 lg:mt-0 lg:min-h-0 lg:gap-3.5">
+    <div className="mx-auto -mt-2 flex min-h-[calc(100dvh-var(--top-inset)-3.5rem-0.75rem-6rem-env(safe-area-inset-bottom))] max-w-2xl flex-col justify-between gap-2 lg:mt-0 lg:justify-start lg:min-h-0 lg:gap-3.5">
       <h1 className="sr-only">Home</h1>
 
       {/* Wallet */}
@@ -242,9 +242,8 @@ export default function DashboardPage() {
 
       <TopUpPeople className="flex shrink-0 flex-col justify-center" />
 
-      {/* Services: main buys on top, the rest below, one card */}
-      <nav aria-label="Services" className="card flex flex-[1.6] flex-col justify-evenly gap-2.5 rounded-3xl px-1.5 py-3 lg:flex-none">
-        <div className="grid grid-cols-4 gap-1">
+      {/* Main buys */}
+      <nav aria-label="Buy" className="card grid shrink-0 grid-cols-4 gap-1 rounded-3xl px-1.5 py-3">
         {MAIN.map((m) => (
           <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[13px] font-medium text-ink-900">
             <span className="ep-gradient flex h-11 w-11 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
@@ -253,8 +252,10 @@ export default function DashboardPage() {
             {m.label}
           </Link>
         ))}
-      </div>
-        <div className="grid grid-cols-4 gap-x-1 gap-y-2.5 border-t border-slate-100 pt-2.5">
+      </nav>
+
+      {/* Other services */}
+      <nav aria-label="More services" className="card grid shrink-0 grid-cols-4 gap-x-1 gap-y-3.5 rounded-3xl px-1.5 pb-3 pt-3.5">
         {MORE.map((s) => {
           const body = (
             <>
@@ -295,7 +296,6 @@ export default function DashboardPage() {
             </Link>
           );
         })}
-      </div>
       </nav>
 
       {/* Invite */}

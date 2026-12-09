@@ -540,12 +540,14 @@ html.js [data-reveal].is-visible {
   transition: box-shadow 0.35s var(--ease-spring), border-color 0.25s ease, transform 0.35s var(--ease-spring);
 }
 /* Cards you can click lift slightly and settle back; pressing sinks them. */
+@media (hover: hover) {
 a.card:hover,
 button.card:hover:not(:disabled),
 .card-hover:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
   border-color: rgb(124 58 237 / 0.18);
+}
 }
 a.card:active,
 button.card:active:not(:disabled) {
@@ -556,11 +558,13 @@ button.card:active:not(:disabled) {
   border-color: rgb(255 255 255 / 0.06);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 30px -18px rgb(0 0 0 / 0.7);
 }
+@media (hover: hover) {
 .dark a.card:hover,
 .dark button.card:hover:not(:disabled),
 .dark .card-hover:hover {
   border-color: rgb(167 139 250 / 0.28);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 22px 44px -22px rgb(124 58 237 / 0.45);
+}
 }
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-ink-700 shadow-sm hover:border-cyan-300 hover:text-cyan-700 disabled:cursor-not-allowed disabled:opacity-60;
