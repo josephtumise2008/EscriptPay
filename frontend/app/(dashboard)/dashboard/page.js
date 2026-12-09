@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -144,6 +144,76 @@ function Today({ cheapest }) {
           </span>
           <span className="inline-flex h-9 items-center self-start rounded-full bg-ink-900 px-5 text-[13.5px] font-bold text-white">Buy</span>
         </Link>
+      </div>
+    </section>
+  );
+}
+
+// Promo slot: swipe, or it moves on by itself every 5 seconds.
+function Banners({ onGift }) {
+  const slides = [
+    {
+      key: "invite",
+      href: "/refer",
+      title: (
+        <>
+          Invite friends, earn <span className={accent}>₦100</span> each
+        </>
+      ),
+      sub: "Paid to your wallet when they add ₦500 or more.",
+      cta: "Invite",
+    },
+    { key: "gift", onClick: onGift, title: "Your daily gift box", sub: "Open it, then buy ₦500+ data today to collect the cashback.", cta: "Open" },
+    { key: "bills", href: "/cable-tv", title: "Pay TV & electricity", sub: "DStv, GOtv, StarTimes and power tokens in seconds.", cta: "Pay" },
+  ];
+  const ref = useRef(null);
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = setInterval(() => {
+      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length;
+      el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [slides.length]);
+
+  const slideCls =
+    "focus-ring flex h-[108px] w-full shrink-0 snap-center items-center gap-3 bg-[linear-gradient(120deg,#ede9fe,#cffafe)] pb-3 pl-4 pr-3.5 pt-2.5 text-left dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]";
+  const body = (sl) => (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 block text-[17px] font-bold leading-snug tracking-[-0.01em] text-ink-900">{sl.title}</span>
+        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-ink-500">{sl.sub}</span>
+      </span>
+      <span className="ep-gradient inline-flex h-10 shrink-0 items-center rounded-full px-[18px] text-[14px] font-bold text-[#ffffff]">{sl.cta}</span>
+    </>
+  );
+
+  return (
+    <section aria-label="Offers" className="relative shrink-0">
+      <div
+        ref={ref}
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex snap-x snap-mandatory overflow-x-auto rounded-[24px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {slides.map((sl) =>
+          sl.href ? (
+            <Link key={sl.key} href={sl.href} className={slideCls}>
+              {body(sl)}
+            </Link>
+          ) : (
+            <button key={sl.key} type="button" onClick={sl.onClick} className={slideCls}>
+              {body(sl)}
+            </button>
+          )
+        )}
+      </div>
+      <div className="pointer-events-none absolute bottom-2 left-0 right-0 flex justify-center gap-1" aria-hidden="true">
+        {slides.map((sl, i) => (
+          <span key={sl.key} className={`h-1 rounded-full transition-all ${i === index ? "w-4 bg-[#6366f1]" : "w-1 bg-ink-300"}`} />
+        ))}
       </div>
     </section>
   );
@@ -302,19 +372,7 @@ export default function DashboardPage() {
         })}
       </nav>
 
-      {/* Invite */}
-      <Link
-        href="/refer"
-        className="focus-ring press flex shrink-0 items-center gap-3 rounded-[24px] bg-[linear-gradient(120deg,#ede9fe,#cffafe)] py-4 pl-4 pr-3.5 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-bold leading-snug tracking-[-0.01em] text-ink-900">
-            Invite friends, earn <span className={accent}>₦100</span> each
-          </span>
-          <span className="mt-0.5 block text-[13px] text-ink-500">Paid to your wallet when they add ₦500 or more.</span>
-        </span>
-        <span className="ep-gradient inline-flex h-10 shrink-0 items-center rounded-full px-[18px] text-[14px] font-bold text-[#ffffff]">Invite</span>
-      </Link>
+      <Banners onGift={() => setGiftOpen(true)} />
 
       <Today cheapest={cheapest} />
 
