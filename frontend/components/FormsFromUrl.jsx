@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import BuyDataScreen from "@/components/BuyDataScreen";
-import AirtimeForm from "@/components/AirtimeForm";
+import BuyAirtimeScreen from "@/components/BuyAirtimeScreen";
 
 // Reading ?network= / ?plan= / ?amount= / ?phone= in the browser (instead of on the
 // server) lets the Buy Data and Buy Airtime pages be served ready-made from
@@ -14,5 +14,5 @@ export function BuyDataFromUrl() {
 
 export function BuyAirtimeFromUrl() {
   const sp = useSearchParams();
-  return <AirtimeForm initialNetwork={sp.get("network") || ""} initialAmount={sp.get("amount") || ""} initialPhone={sp.get("phone") || ""} />;
+  return <BuyAirtimeScreen initialNetwork={sp.get("network") || ""} initialAmount={sp.get("amount") || ""} initialPhone={sp.get("phone") || ""} />;
 }
