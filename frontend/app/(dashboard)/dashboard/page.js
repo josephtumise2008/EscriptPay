@@ -11,7 +11,7 @@ import {
   Zap,
   GraduationCap,
   UserPlus,
-  Wallet,
+  Bookmark,
   Trophy,
   ReceiptText,
   CircleHelp,
@@ -44,7 +44,7 @@ const MORE = [
   { href: "/exam-pins", label: "Exam PINs", icon: GraduationCap },
   { gift: true, label: "Gift box", icon: Gift, tag: "New" },
   { href: "/refer", label: "Invite", icon: UserPlus },
-  { href: "/wallet", label: "Wallet", icon: Wallet },
+  { href: "/buy-data", label: "Saved", icon: Bookmark },
   { label: "Betting", icon: Trophy, tag: "Soon" },
   { href: "/history", label: "Orders", icon: ReceiptText },
   { href: `mailto:${BUSINESS.supportEmail}?subject=${encodeURIComponent("EscriptPay help")}`, label: "Help", icon: CircleHelp, external: true },
@@ -113,22 +113,26 @@ function useCheapest1GB() {
 
 // "Today on EscriptPay": two small cards, always on screen.
 function Today({ cheapest }) {
-  const card = "card focus-ring press flex min-w-0 flex-1 items-center gap-2 rounded-2xl py-2.5 pl-3.5 pr-2";
+  const card = "card focus-ring press flex min-w-0 flex-1 items-center gap-2 rounded-[20px] py-2.5 pl-3.5 pr-2.5";
+  const sub = "block truncate text-[12.5px] text-ink-500";
   return (
     <section aria-labelledby="today-heading" className="flex shrink-0 flex-col gap-1.5">
-      <h2 id="today-heading" className="px-1 text-[14px] font-semibold text-ink-900">Today on EscriptPay</h2>
-      <div className="flex gap-2">
+      <div className="flex items-center justify-between px-1">
+        <h2 id="today-heading" className="text-[15px] font-semibold text-ink-900">Today on EscriptPay</h2>
+        <Link href="/refer" className="focus-ring rounded text-[13px] text-ink-500">More ›</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
         <Link href="/history" className={card}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-bold text-ink-900">Order not arrived?</span>
-            <span className="block truncate text-[12px] text-ink-500">Get help</span>
+            <span className={sub}>We&apos;ll sort it out</span>
           </span>
-          <ChevronRight size={16} className="shrink-0 text-ink-400" aria-hidden="true" />
+          <span className="ep-gradient inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold text-[#ffffff]">Help</span>
         </Link>
         <Link href="/buy-data" className={card}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-bold text-ink-900">Cheapest data</span>
-            <span className="block truncate text-[12px] text-ink-500">
+            <span className={sub}>
               {cheapest ? (
                 <>
                   1GB from <span className={`font-semibold ${accent}`}>{formatNaira(cheapest)}</span>
@@ -138,7 +142,7 @@ function Today({ cheapest }) {
               )}
             </span>
           </span>
-          <ChevronRight size={16} className="shrink-0 text-ink-400" aria-hidden="true" />
+          <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-ink-900 px-3 text-[12px] font-bold text-white">Buy</span>
         </Link>
       </div>
     </section>
@@ -301,12 +305,15 @@ export default function DashboardPage() {
       {/* Invite */}
       <Link
         href="/refer"
-        className="focus-ring press flex shrink-0 items-center gap-3 rounded-3xl bg-[linear-gradient(120deg,#ede9fe,#cffafe)] py-2.5 pl-4 pr-2.5 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
+        className="focus-ring press flex shrink-0 items-center gap-3 rounded-[22px] bg-[linear-gradient(120deg,#ede9fe,#cffafe)] py-2.5 pl-4 pr-3 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
       >
-        <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink-900">
-          Invite friends, earn <span className={accent}>₦100</span> each
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-bold tracking-[-0.01em] text-ink-900">
+            Invite friends, earn <span className={accent}>₦100</span> each
+          </span>
+          <span className="block truncate text-[12.5px] text-ink-500">Paid when they add ₦500 or more.</span>
         </span>
-        <span className="ep-gradient inline-flex h-8 shrink-0 items-center rounded-full px-4 text-[13px] font-bold text-[#ffffff]">Invite</span>
+        <span className="ep-gradient inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-bold text-[#ffffff]">Invite</span>
       </Link>
 
       <Today cheapest={cheapest} />

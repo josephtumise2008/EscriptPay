@@ -234,6 +234,25 @@ html.js [data-reveal-stagger].is-visible > * {
   --gradient-brand-soft: linear-gradient(135deg, #ede9fe 0%, #e0e7ff 50%, #e0f2fe 100%);
 }
 
+/* Signed-in app: plain surfaces like the 2026 home design — light grey page
+   with white cards, or a black page with near-black cards in dark mode. */
+.app-skin {
+  --color-slate-50: #f4f4f5;
+}
+.dark .app-skin {
+  --color-white: #141417;
+  --color-slate-50: #000000;
+  --color-slate-100: #1f1f24;
+  --color-slate-200: #26262c;
+  --color-slate-300: #34343c;
+}
+html:has(.app-skin) {
+  background-color: #f4f4f5;
+}
+html.dark:has(.app-skin) {
+  background-color: #000000;
+}
+
 html {
   /* Same as the page, so phone edges and overscroll never show a different colour. */
   background-color: var(--color-slate-50);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, Wifi, Phone, History, UserRound, Settings, LogOut, ChevronLeft, Wallet, BarChart3, Tv, Zap, GraduationCap, Gift } from "lucide-react";
+import { LayoutDashboard, Wifi, Phone, History, UserRound, Settings, LogOut, ChevronLeft, Headset, Wallet, BarChart3, Tv, Zap, GraduationCap, Gift } from "lucide-react";
 import Logo from "@/components/Logo";
 import WalletPill from "@/components/WalletBalance";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -13,6 +13,7 @@ import NotificationBell from "@/components/NotificationBell";
 import PushPrompt from "@/components/PushPrompt";
 import { useLogout, LogoutErrorToast } from "@/hooks/useLogout";
 import { useAuth } from "@/lib/auth-context";
+import { BUSINESS } from "@/lib/data";
 import { initials } from "@/lib/format";
 import { recordVisit, labelFor, resetTrail } from "@/lib/navHistory";
 
@@ -216,8 +217,7 @@ export default function DashboardShell({ children }) {
   const openLogout = () => logout();
 
   return (
-    <div className="flex min-h-screen">
-      <BackgroundGradient />
+    <div className="app-skin flex min-h-screen bg-slate-50">
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/70 bg-white/85 backdrop-blur-xl lg:flex">
@@ -259,7 +259,7 @@ export default function DashboardShell({ children }) {
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* No backdrop-filter on phones: it would become the containing block for
             the fixed-position menus and backdrops opened from this header. */}
-        <header className="sticky top-[var(--top-inset)] z-40 border-b border-slate-200/70 bg-white lg:bg-white/85 lg:backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--top-inset)] before:bg-inherit before:content-['']">
+        <header className="sticky top-[var(--top-inset)] z-40 border-b border-transparent bg-slate-50 lg:border-slate-200/70 lg:bg-white/85 lg:backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--top-inset)] before:bg-inherit before:content-['']">
           <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
             <div className="flex min-w-0 items-center">
               {back ? (
@@ -284,13 +284,13 @@ export default function DashboardShell({ children }) {
               {!["/dashboard", "/wallet"].includes(pathname) && <WalletPill className="mr-0.5 sm:mr-1" />}
               <ThemeToggle className="hidden lg:inline-flex" />
               <NotificationBell />
-              <Link
-                href="/profile"
-                aria-label="Account"
-                className="focus-ring press ml-1 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-500 via-sky-500 to-indigo-500 text-xs font-bold brand-contrast"
+              <a
+                href={`mailto:${BUSINESS.supportEmail}?subject=${encodeURIComponent("EscriptPay help")}`}
+                aria-label="Help"
+                className="focus-ring icon-btn order-first rounded-full"
               >
-                {initials(user.name)}
-              </Link>
+                <Headset size={22} strokeWidth={1.7} aria-hidden="true" />
+              </a>
             </div>
           </div>
         </header>
