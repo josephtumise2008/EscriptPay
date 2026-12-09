@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -111,73 +111,35 @@ function useCheapest1GB() {
   return price;
 }
 
-// One banner slot, swipe or wait for the next (like OPay's promo strip).
-function Banners({ cheapest }) {
-  const slides = [
-    {
-      href: "/refer",
-      title: (
-        <>
-          Invite friends, earn <span className={accent}>₦100</span> each
-        </>
-      ),
-      sub: "Paid when they add ₦500 or more.",
-      cta: "Invite",
-    },
-    {
-      href: "/buy-data",
-      title: "Cheapest data today",
-      sub: cheapest ? `1GB from ${formatNaira(cheapest)}. Every network.` : "Bundles for MTN, Airtel, Glo and 9mobile.",
-      cta: "Buy",
-    },
-    {
-      href: "/history",
-      title: "Order not arrived?",
-      sub: "Tell us which one and we'll sort it out.",
-      cta: "Get help",
-    },
-  ];
-  const ref = useRef(null);
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = reduce
-      ? null
-      : setInterval(() => {
-          const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length;
-          el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
-        }, 5000);
-    return () => timer && clearInterval(timer);
-  }, [slides.length]);
-
+// "Today on EscriptPay": two small cards, always on screen.
+function Today({ cheapest }) {
+  const card = "card focus-ring press flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-3xl p-3.5";
   return (
-    <section aria-label="Offers" className="relative shrink-0 [@media(max-height:700px)]:hidden">
-      <div
-        ref={ref}
-        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {slides.map((s) => (
-          <Link
-            key={s.href}
-            href={s.href}
-            className="focus-ring flex h-[74px] w-full shrink-0 snap-center items-center gap-3 bg-[linear-gradient(120deg,#ede9fe,#cffafe)] px-4 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-bold text-ink-900">{s.title}</span>
-              <span className="block truncate text-[12.5px] text-ink-500">{s.sub}</span>
+    <section aria-labelledby="today-heading" className="flex shrink-0 flex-col gap-2">
+      <h2 id="today-heading" className="px-1 text-[15px] font-semibold text-ink-900">Today on EscriptPay</h2>
+      <div className="flex gap-2.5">
+        <Link href="/history" className={card}>
+          <span>
+            <span className="block text-[15px] font-bold leading-tight text-ink-900">Order not arrived?</span>
+            <span className="mt-1 block truncate text-[12.5px] leading-snug text-ink-500">We&apos;ll sort it out fast.</span>
+          </span>
+          <span className="ep-gradient inline-flex h-8 items-center self-start rounded-full px-4 text-[13px] font-bold text-[#ffffff]">Get help</span>
+        </Link>
+        <Link href="/buy-data" className={card}>
+          <span>
+            <span className="block text-[15px] font-bold leading-tight text-ink-900">Cheapest data</span>
+            <span className="mt-1 block truncate text-[12.5px] leading-snug text-ink-500">
+              {cheapest ? (
+                <>
+                  1GB from <span className={`font-semibold ${accent}`}>{formatNaira(cheapest)}</span>.
+                </>
+              ) : (
+                "All four networks."
+              )}
             </span>
-            <span className="ep-gradient inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-bold text-[#ffffff]">{s.cta}</span>
-          </Link>
-        ))}
-      </div>
-      <div className="pointer-events-none absolute bottom-1.5 left-0 right-0 flex justify-center gap-1" aria-hidden="true">
-        {slides.map((s, i) => (
-          <span key={s.href} className={`h-1 rounded-full transition-all ${i === index ? "w-3.5 bg-[#6366f1]" : "w-1 bg-ink-300"}`} />
-        ))}
+          </span>
+          <span className="inline-flex h-8 items-center self-start rounded-full bg-ink-900 px-4 text-[13px] font-bold text-white">Buy</span>
+        </Link>
       </div>
     </section>
   );
@@ -231,7 +193,7 @@ export default function DashboardPage() {
       {/* Wallet */}
       <section
         aria-label="Wallet"
-        className="ep-gradient relative shrink-0 overflow-hidden rounded-[24px] px-4 pb-3 pt-3.5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
+        className="ep-gradient relative shrink-0 overflow-hidden rounded-[24px] px-4 pb-3 pt-3 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
         <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
           <path
@@ -264,7 +226,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setGiftOpen(true)}
-          className="focus-ring press relative mt-3 flex h-[42px] w-full items-center gap-2 rounded-2xl bg-[#ffffff]/[0.16] pl-3 pr-1 text-left hover:bg-[#ffffff]/[0.22]"
+          className="focus-ring press relative mt-2.5 flex h-10 w-full items-center gap-2 rounded-2xl bg-[#ffffff]/[0.16] pl-3 pr-1 text-left hover:bg-[#ffffff]/[0.22]"
         >
           <Gift size={19} strokeWidth={1.8} aria-hidden="true" />
           <span className="flex-1 text-[13px]">Daily gift box</span>
@@ -284,7 +246,7 @@ export default function DashboardPage() {
       <nav aria-label="Buy" className="card grid flex-1 grid-cols-4 content-center gap-1 rounded-3xl px-1.5 py-3 lg:flex-none">
         {MAIN.map((m) => (
           <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[13px] font-medium text-ink-900">
-            <span className="ep-gradient flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
+            <span className="ep-gradient flex h-11 w-11 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
               <m.icon size={23} aria-hidden="true" />
             </span>
             {m.label}
@@ -336,7 +298,7 @@ export default function DashboardPage() {
         })}
       </nav>
 
-      <Banners cheapest={cheapest} />
+      <Today cheapest={cheapest} />
 
       {giftOpen && <GiftSheet onClose={() => setGiftOpen(false)} />}
     </div>

@@ -31,11 +31,11 @@ function NetworkCircle({ network }) {
   const n = NETWORKS[network];
   const [logo, setLogo] = useState(true);
   if (!n) {
-    return <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-ink-600">?</span>;
+    return <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-ink-600">?</span>;
   }
   return (
     <span
-      className="relative flex h-[46px] w-[46px] items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold ring-[1.5px] ring-offset-[3px] ring-offset-white"
+      className="relative flex h-[42px] w-[42px] items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold ring-[1.5px] ring-offset-[3px] ring-offset-white"
       style={{ background: n.bg, color: n.ink, "--tw-ring-color": n.bg }}
     >
       {network}
@@ -219,7 +219,7 @@ export default function TopUpPeople({ className = "" }) {
         {people.map((p) => {
           const inner = p.empty ? (
             <>
-              <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
+              <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
                 <Plus size={20} aria-hidden="true" />
               </span>
               <span className="mt-1.5 w-full truncate text-[12.5px] font-semibold leading-[18px] text-ink-800">{p.label}</span>
@@ -256,7 +256,7 @@ export default function TopUpPeople({ className = "" }) {
         })}
         <li>
           <button type="button" onClick={() => setDialog({ label: "" })} className="focus-ring press flex w-[62px] shrink-0 flex-col items-center rounded-2xl pt-1 text-center" aria-label="Add a person">
-            <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
+            <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
               <Plus size={20} aria-hidden="true" />
             </span>
             <span className="mt-1.5 text-[12.5px] font-semibold leading-[18px] text-ink-500">Add</span>
