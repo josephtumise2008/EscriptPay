@@ -76,9 +76,9 @@ function Balance() {
     .split(".");
   return (
     <span className="flex items-baseline gap-[3px] font-semibold leading-none tracking-[-0.005em] tabular-nums" aria-label={`₦${naira}.${kobo}`}>
-      <span className="text-lg opacity-90">₦</span>
-      <span className="text-[30px]">{naira}</span>
-      <span className="text-base opacity-80">.{kobo}</span>
+      <span className="text-xl opacity-90">₦</span>
+      <span className="text-[32px]">{naira}</span>
+      <span className="text-lg opacity-80">.{kobo}</span>
     </span>
   );
 }
@@ -191,13 +191,13 @@ export default function DashboardPage() {
   // Phones: exactly the space between the header and the tab bar, so the
   // cards stretch down to the bar on tall screens and stay compact on short ones.
   return (
-    <div className="mx-auto -mt-2 flex min-h-[calc(100dvh-var(--top-inset)-3.5rem-0.75rem-6rem-env(safe-area-inset-bottom))] max-w-2xl flex-col justify-between gap-2 lg:mt-0 lg:justify-start lg:min-h-0 lg:gap-3.5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-3.5">
       <h1 className="sr-only">Home</h1>
 
       {/* Wallet */}
       <section
         aria-label="Wallet"
-        className="ep-gradient relative shrink-0 overflow-hidden rounded-[24px] px-4 pb-3 pt-3 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
+        className="ep-gradient relative shrink-0 overflow-hidden rounded-[28px] p-5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
         <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
           <path
@@ -210,7 +210,7 @@ export default function DashboardPage() {
         </svg>
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex h-6 items-center gap-0.5 text-[13px] text-[#ffffff]/90">
+            <p className="flex h-6 items-center gap-1 text-sm text-[#ffffff]/90">
               Wallet balance
               <HideBalanceButton className="h-6 w-6 text-[#ffffff]/90 hover:bg-[#ffffff]/15" size={15} />
             </p>
@@ -221,7 +221,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/wallet?fund=1"
-            className="focus-ring press inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#ffffff] px-3.5 text-[13px] font-bold text-[#4338ca] hover:bg-[#f5f3ff]"
+            className="focus-ring press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ffffff] px-4 text-sm font-bold text-[#4338ca] hover:bg-[#f5f3ff]"
           >
             <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
             Add money
@@ -230,11 +230,11 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setGiftOpen(true)}
-          className="focus-ring press relative mt-2.5 flex h-10 w-full items-center gap-2 rounded-2xl bg-[#ffffff]/[0.16] pl-3 pr-1 text-left hover:bg-[#ffffff]/[0.22]"
+          className="focus-ring press relative mt-[18px] flex h-[52px] w-full items-center gap-2 rounded-2xl bg-[#ffffff]/[0.16] pl-3 pr-1 text-left hover:bg-[#ffffff]/[0.22]"
         >
           <Gift size={19} strokeWidth={1.8} aria-hidden="true" />
-          <span className="flex-1 text-[13px]">Daily gift box</span>
-          <span className="inline-flex h-[34px] items-center rounded-full bg-[#ffffff] px-3.5 text-[12.5px] font-bold text-[#4338ca]">
+          <span className="flex-1 text-sm">Daily gift box</span>
+          <span className="inline-flex h-9 items-center rounded-full bg-[#ffffff] px-3.5 text-[13px] font-bold text-[#4338ca]">
             Open today&apos;s gift
           </span>
         </button>
@@ -244,14 +244,14 @@ export default function DashboardPage() {
         <InstallApp variant="banner" />
       </div>
 
-      <TopUpPeople className="flex shrink-0 flex-col justify-center" />
+      <TopUpPeople />
 
       {/* Main buys */}
-      <nav aria-label="Buy" className="card grid shrink-0 grid-cols-4 gap-1 rounded-3xl px-1.5 py-3">
+      <nav aria-label="Buy" className="card grid shrink-0 grid-cols-4 gap-2 rounded-[26px] px-2 pb-4 pt-[18px]">
         {MAIN.map((m) => (
-          <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-1.5 rounded-2xl text-[13px] font-medium text-ink-900">
-            <span className="ep-gradient flex h-11 w-11 items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
-              <m.icon size={23} aria-hidden="true" />
+          <Link key={m.href} href={m.href} className="focus-ring press flex flex-col items-center gap-2.5 rounded-2xl text-[14px] font-medium text-ink-900">
+            <span className="ep-gradient flex h-[60px] w-[60px] items-center justify-center rounded-full text-[#ffffff] shadow-[0_8px_18px_-10px_rgb(99_102_241/0.7)]">
+              <m.icon size={27} aria-hidden="true" />
             </span>
             {m.label}
           </Link>
@@ -259,12 +259,12 @@ export default function DashboardPage() {
       </nav>
 
       {/* Other services */}
-      <nav aria-label="More services" className="card grid shrink-0 grid-cols-4 gap-x-1 gap-y-3.5 rounded-3xl px-1.5 pb-3 pt-3.5">
+      <nav aria-label="More services" className="card grid shrink-0 grid-cols-4 gap-x-2 gap-y-5 rounded-[26px] px-2 py-[18px]">
         {MORE.map((s) => {
           const body = (
             <>
-              <span className="relative flex h-7 items-center">
-                <s.icon size={25} strokeWidth={1.5} className={accent} aria-hidden="true" />
+              <span className="relative flex h-8 items-center">
+                <s.icon size={29} strokeWidth={1.5} className={accent} aria-hidden="true" />
                 {s.tag && (
                   <span className="ep-gradient absolute -top-2 left-4 rounded-full px-1.5 py-px text-[9px] font-bold leading-[13px] text-[#ffffff]">{s.tag}</span>
                 )}
@@ -272,7 +272,7 @@ export default function DashboardPage() {
               {s.label}
             </>
           );
-          const cls = "flex flex-col items-center gap-1 rounded-2xl text-[12px] text-ink-800";
+          const cls = "flex flex-col items-center gap-2 rounded-2xl text-[13px] text-ink-800";
           if (s.gift) {
             return (
               <button key={s.label} type="button" onClick={() => setGiftOpen(true)} className={`focus-ring press ${cls}`}>

@@ -31,11 +31,11 @@ function NetworkCircle({ network }) {
   const n = NETWORKS[network];
   const [logo, setLogo] = useState(true);
   if (!n) {
-    return <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-ink-600">?</span>;
+    return <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-ink-600">?</span>;
   }
   return (
     <span
-      className="relative flex h-[42px] w-[42px] items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold ring-[1.5px] ring-offset-[3px] ring-offset-white"
+      className="relative flex h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold ring-[1.5px] ring-offset-[3px] ring-offset-white"
       style={{ background: n.bg, color: n.ink, "--tw-ring-color": n.bg }}
     >
       {network}
@@ -207,9 +207,9 @@ export default function TopUpPeople({ className = "" }) {
   const buyHref = (p) => `/buy-data?phone=${encodeURIComponent(toLocalNumber(p.phone))}${p.network ? `&network=${encodeURIComponent(p.network)}` : ""}`;
 
   return (
-    <section aria-labelledby="people-heading" className={`card rounded-3xl px-3 pb-2 pt-3 ${className}`}>
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 id="people-heading" className="text-[15px] font-semibold text-ink-900">Top up your people</h2>
+    <section aria-labelledby="people-heading" className={`card rounded-3xl px-3 pb-3.5 pt-4 ${className}`}>
+      <div className="mb-3.5 flex items-baseline justify-between px-1">
+        <h2 id="people-heading" className="text-base font-semibold text-ink-900">Top up your people</h2>
         <button type="button" onClick={() => setEditing((v) => !v)} aria-pressed={editing} className="focus-ring rounded-lg px-1 text-[13px] font-medium text-ink-500 hover:text-ink-800">
           {editing ? "Done" : "Edit"}
         </button>
@@ -219,10 +219,10 @@ export default function TopUpPeople({ className = "" }) {
         {people.slice(0, 4).map((p) => {
           const inner = p.empty ? (
             <>
-              <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
+              <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
                 <Plus size={20} aria-hidden="true" />
               </span>
-              <span className="mt-1.5 w-full truncate text-[12.5px] font-semibold leading-[18px] text-ink-800">{p.label}</span>
+              <span className="mt-2.5 w-full truncate text-[13px] font-semibold leading-[18px] text-ink-800">{p.label}</span>
               <span className="text-[11px] leading-4 text-ink-400">Add</span>
             </>
           ) : (
@@ -235,7 +235,7 @@ export default function TopUpPeople({ className = "" }) {
                   </span>
                 )}
               </span>
-              <span className="mt-1.5 w-full truncate text-[12.5px] font-semibold leading-[18px] text-ink-900">{p.label}</span>
+              <span className="mt-2.5 w-full truncate text-[13px] font-semibold leading-[18px] text-ink-900">{p.label}</span>
               <span className="text-[11px] tabular-nums leading-4 text-ink-500">{lastDigits(p.phone)}</span>
             </>
           );
@@ -256,10 +256,10 @@ export default function TopUpPeople({ className = "" }) {
         })}
         <li>
           <button type="button" onClick={() => setDialog({ label: "" })} className="focus-ring press flex w-full min-w-0 flex-col items-center rounded-2xl pt-1 text-center" aria-label="Add a person">
-            <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
+            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-300 text-ink-400">
               <Plus size={20} aria-hidden="true" />
             </span>
-            <span className="mt-1.5 text-[12.5px] font-semibold leading-[18px] text-ink-500">Add</span>
+            <span className="mt-2.5 text-[13px] font-semibold leading-[18px] text-ink-500">Add</span>
             <span className="text-[11px] leading-4 text-ink-400">person</span>
           </button>
         </li>

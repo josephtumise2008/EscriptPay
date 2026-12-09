@@ -287,15 +287,15 @@ export default function DashboardShell({ children }) {
               )}
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-1.5">
+            <div className="relative z-10 flex items-center gap-1 sm:gap-1.5">
               {/* The dashboard and wallet page already show the balance large. */}
-              {!["/dashboard", "/wallet"].includes(pathname) && <WalletPill className="mr-0.5 sm:mr-1" />}
+              {!["/dashboard", "/wallet"].includes(pathname) && <WalletPill className="mr-0.5 hidden sm:mr-1 lg:flex" />}
               <ThemeToggle className="hidden lg:inline-flex" />
               <NotificationBell />
               <a
                 href={`mailto:${BUSINESS.supportEmail}?subject=${encodeURIComponent("EscriptPay help")}`}
                 aria-label="Help"
-                className="focus-ring icon-btn order-first rounded-full"
+                className={`focus-ring icon-btn order-first rounded-full ${back ? "hidden lg:inline-flex" : ""}`}
               >
                 <Headset size={22} strokeWidth={1.7} aria-hidden="true" />
               </a>
