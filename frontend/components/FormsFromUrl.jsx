@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import BuyForm from "@/components/BuyForm";
+import BuyDataScreen from "@/components/BuyDataScreen";
 import AirtimeForm from "@/components/AirtimeForm";
 
 // Reading ?network= / ?plan= / ?amount= / ?phone= in the browser (instead of on the
@@ -9,7 +9,7 @@ import AirtimeForm from "@/components/AirtimeForm";
 // the nearest CDN edge, with no server work per visit.
 export function BuyDataFromUrl() {
   const sp = useSearchParams();
-  return <BuyForm initialNetwork={sp.get("network") || ""} initialPlanId={sp.get("plan") || ""} initialPhone={sp.get("phone") || ""} />;
+  return <BuyDataScreen initialNetwork={sp.get("network") || ""} initialPlanId={sp.get("plan") || ""} initialPhone={sp.get("phone") || ""} />;
 }
 
 export function BuyAirtimeFromUrl() {

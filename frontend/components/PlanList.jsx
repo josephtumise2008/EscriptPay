@@ -34,7 +34,7 @@ export const describePlan = (plan = {}) => {
 };
 
 // Duration bucket from the plan's own text.
-const durationOf = (plan) => {
+export const durationOf = (plan) => {
   const text = `${plan.name} ${plan.validity}`.toLowerCase();
   if (/weekend/.test(text)) return "weekly";
   if (/daily/.test(text)) return "daily";

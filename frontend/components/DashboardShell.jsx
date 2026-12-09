@@ -77,6 +77,9 @@ function MobileTabBar({ pathname }) {
 // Pages that get a "Back" control in the header. `fallback(search)` is used
 // only when there is no in-app page to return to (opened from a link,
 // bookmark or new tab).
+// Pages that fill the phone screen with their own bottom panel (no tab bar).
+const FULL_SCREEN = ["/buy-data"];
+
 const BACK_ROUTES = [
   { match: (p) => /^\/history\/.+/.test(p), fallback: () => "/history" },
   {
@@ -109,10 +112,10 @@ function BackButton({ previous, fallbackUrl }) {
       aria-label={`Back to ${label}`}
       className="focus-ring press group -ml-0.5 flex min-w-0 items-center gap-2.5 rounded-2xl pr-2 text-left"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-ink-700 shadow-[0_1px_2px_rgb(15_23_42/0.06)] transition-all duration-200 group-hover:-translate-x-0.5 group-hover:border-cyan-300 group-hover:text-cyan-700">
+      <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-ink-700 shadow-[0_1px_2px_rgb(15_23_42/0.06)] transition-all duration-200 group-hover:-translate-x-0.5 group-hover:border-cyan-300 group-hover:text-cyan-700">
         <ChevronLeft size={20} strokeWidth={2.25} aria-hidden="true" />
       </span>
-      <span className="min-w-0 leading-tight">
+      <span className="hidden min-w-0 leading-tight lg:block">
         <span className="block text-[11px] font-medium text-ink-500 sm:text-xs">Back to</span>
         <span className="block truncate font-display text-[15px] font-extrabold text-ink-900 sm:text-base">{label}</span>
       </span>
@@ -260,10 +263,15 @@ export default function DashboardShell({ children }) {
         {/* No backdrop-filter on phones: it would become the containing block for
             the fixed-position menus and backdrops opened from this header. */}
         <header className="sticky top-[var(--top-inset)] z-40 border-b border-transparent bg-slate-50 lg:border-slate-200/70 lg:bg-white/85 lg:backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--top-inset)] before:bg-inherit before:content-['']">
-          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
+          <div className="relative flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
             <div className="flex min-w-0 items-center">
               {back ? (
-                <BackButton previous={previousUrl} fallbackUrl={back.fallback(currentSearch)} />
+                <>
+                  <BackButton previous={previousUrl} fallbackUrl={back.fallback(currentSearch)} />
+                  <span className="pointer-events-none absolute inset-x-0 text-center text-[17px] font-semibold text-ink-900 lg:hidden">
+                    {labelFor(pathname)}
+                  </span>
+                </>
               ) : (
                 <Link href="/dashboard" className="focus-ring flex min-w-0 items-center gap-2.5 rounded-2xl pr-2" aria-label="Dashboard home">
                   <span className="shrink-0 rounded-xl shadow-[0_8px_18px_-8px_rgb(124_58_237/0.7)] lg:hidden">
@@ -295,7 +303,7 @@ export default function DashboardShell({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:py-8">
+        <main className={`flex-1 px-3 pt-5 sm:px-6 lg:px-8 lg:py-8 ${FULL_SCREEN.includes(pathname) ? "pb-0" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}`}>
           {/* Keyed by route: only the page content fades in on navigation —
               the sidebar and header stay put and never re-animate. */}
           <div key={pathname} className="route-enter mx-auto max-w-6xl">
@@ -304,7 +312,7 @@ export default function DashboardShell({ children }) {
         </main>
       </div>
 
-      <MobileTabBar pathname={pathname} />
+      {!FULL_SCREEN.includes(pathname) && <MobileTabBar pathname={pathname} />}
 
       <LogoutErrorToast message={logoutError} />
       <PushPrompt />

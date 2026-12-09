@@ -113,25 +113,25 @@ function useCheapest1GB() {
 
 // "Today on EscriptPay": two small cards, always on screen.
 function Today({ cheapest }) {
-  const card = "card focus-ring press flex min-w-0 flex-1 items-center gap-2 rounded-[20px] py-2.5 pl-3.5 pr-2.5";
-  const sub = "block truncate text-[12.5px] text-ink-500";
+  const card = "card focus-ring press flex min-w-0 flex-col justify-between gap-2.5 rounded-[22px] p-3.5";
+  const sub = "mt-1 block text-[13px] leading-snug text-ink-500";
   return (
-    <section aria-labelledby="today-heading" className="flex shrink-0 flex-col gap-1.5">
+    <section aria-labelledby="today-heading" className="flex shrink-0 flex-col gap-2">
       <div className="flex items-center justify-between px-1">
-        <h2 id="today-heading" className="text-[15px] font-semibold text-ink-900">Today on EscriptPay</h2>
+        <h2 id="today-heading" className="text-[17px] font-semibold text-ink-900">Today on EscriptPay</h2>
         <Link href="/refer" className="focus-ring rounded text-[13px] text-ink-500">More ›</Link>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <Link href="/history" className={card}>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold text-ink-900">Order not arrived?</span>
-            <span className={sub}>We&apos;ll sort it out</span>
+          <span>
+            <span className="block text-[16px] font-bold leading-tight text-ink-900">Order not arrived?</span>
+            <span className={sub}>We&apos;ll sort it out for you.</span>
           </span>
-          <span className="ep-gradient inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold text-[#ffffff]">Help</span>
+          <span className="ep-gradient inline-flex h-9 items-center self-start rounded-full px-4 text-[13.5px] font-bold text-[#ffffff]">Get help</span>
         </Link>
         <Link href="/buy-data" className={card}>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold text-ink-900">Cheapest data</span>
+          <span>
+            <span className="block text-[16px] font-bold leading-tight text-ink-900">Cheapest data</span>
             <span className={sub}>
               {cheapest ? (
                 <>
@@ -142,7 +142,7 @@ function Today({ cheapest }) {
               )}
             </span>
           </span>
-          <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-ink-900 px-3 text-[12px] font-bold text-white">Buy</span>
+          <span className="inline-flex h-9 items-center self-start rounded-full bg-ink-900 px-5 text-[13.5px] font-bold text-white">Buy</span>
         </Link>
       </div>
     </section>
@@ -305,15 +305,15 @@ export default function DashboardPage() {
       {/* Invite */}
       <Link
         href="/refer"
-        className="focus-ring press flex shrink-0 items-center gap-3 rounded-[22px] bg-[linear-gradient(120deg,#ede9fe,#cffafe)] py-2.5 pl-4 pr-3 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
+        className="focus-ring press flex shrink-0 items-center gap-3 rounded-[24px] bg-[linear-gradient(120deg,#ede9fe,#cffafe)] py-4 pl-4 pr-3.5 dark:bg-[linear-gradient(120deg,#221a45,#0c2a33)]"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold tracking-[-0.01em] text-ink-900">
+          <span className="block text-[17px] font-bold leading-snug tracking-[-0.01em] text-ink-900">
             Invite friends, earn <span className={accent}>₦100</span> each
           </span>
-          <span className="block truncate text-[12.5px] text-ink-500">Paid when they add ₦500 or more.</span>
+          <span className="mt-0.5 block text-[13px] text-ink-500">Paid to your wallet when they add ₦500 or more.</span>
         </span>
-        <span className="ep-gradient inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-bold text-[#ffffff]">Invite</span>
+        <span className="ep-gradient inline-flex h-10 shrink-0 items-center rounded-full px-[18px] text-[14px] font-bold text-[#ffffff]">Invite</span>
       </Link>
 
       <Today cheapest={cheapest} />
