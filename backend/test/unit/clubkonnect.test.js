@@ -146,6 +146,17 @@ test("query uses OrderID when known, else our RequestID", async () => {
   assert.equal(f.calls[1].searchParams.get("RequestID"), "ESCP-9");
 });
 
+test("a status check saying ORDER_COMPLETED without a code counts as delivered", async () => {
+  ck.__setFetch(fakeFetch({ body: { orderid: "6722765452", status: "ORDER_COMPLETED" } }));
+  assert.equal((await ck.queryStatus({ transaction: { providerReference: "6722765452", transactionId: "ESCP-2" } })).outcome, "delivered");
+  // A purchase reply with no code still waits for a status check.
+  ck.__setFetch(fakeFetch({ body: { orderid: "6722765452", status: "ORDER_COMPLETED" } }));
+  assert.equal((await ck.purchase({ type: "airtime", network: "Glo", phone: "08074629560", amount: 100, requestId: "ESCP-3" })).outcome, "unknown");
+  // Still processing stays processing.
+  ck.__setFetch(fakeFetch({ body: { orderid: "1", status: "ORDER_PROCESSING" } }));
+  assert.equal((await ck.queryStatus({ transaction: { providerReference: "1", transactionId: "ESCP-4" } })).outcome, "accepted");
+});
+
 test("data plan list comes from PlansV3 with our real cost (amount x discount factor)", async () => {
   ck.__setFetch(
     fakeFetch((u) => {

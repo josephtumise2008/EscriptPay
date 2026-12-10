@@ -211,6 +211,8 @@ const transactionSchema = new mongoose.Schema(
     deliveryEmailedAt: { type: Date },
     // When the owner was emailed about this needing review.
     alertedAt: { type: Date },
+    // When the owner was emailed that this order was still processing.
+    stuckAlertedAt: { type: Date },
   },
   {
     timestamps: true,

@@ -264,7 +264,14 @@ const queryStatus = async ({ transaction }) => {
   const params = { UserID: userId, APIKey: apiKey };
   if (transaction.providerReference) params.OrderID = transaction.providerReference;
   else params.RequestID = transaction.transactionId;
-  return interpret(await get("APIQueryV1.asp", params));
+  const result = interpret(await get("APIQueryV1.asp", params));
+  // A status check answering ORDER_COMPLETED is the supplier's final word on
+  // the order, even when it leaves out the number code (seen live: such an
+  // order stayed "processing" with us while ClubKonnect showed Completed).
+  if (result.outcome === "unknown" && result.statusCode === null && result.status.trim().toUpperCase() === "ORDER_COMPLETED") {
+    return { ...result, outcome: "delivered" };
+  }
+  return result;
 };
 
 // Cable TV, electricity and exam PINs. The order's own fields (set and

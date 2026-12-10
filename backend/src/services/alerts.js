@@ -92,6 +92,37 @@ const reviewAlerts = async () => {
   return sent > 0 ? count : 0;
 };
 
+// Orders the supplier is still "processing" long after they were sent: the
+// customer is waiting and nothing will change on its own. Each one once.
+const STUCK_AFTER_MS = Number(process.env.STUCK_ORDER_ALERT_MINUTES || 30) * 60 * 1000;
+
+const stuckAlerts = async () => {
+  const now = Date.now();
+  const orders = await Transaction.find({
+    mode: config.paymentMode,
+    providerStatus: { $in: ["processing", "unknown"] },
+    stuckAlertedAt: { $exists: false },
+    createdAt: { $lte: new Date(now - STUCK_AFTER_MS), $gte: new Date(now - 3 * 24 * 60 * 60 * 1000) },
+  })
+    .limit(20)
+    .lean();
+  if (!orders.length) return 0;
+  const minutes = (t) => Math.round((now - new Date(t.createdAt).getTime()) / 60000);
+  const lines = [
+    ...orders.map(
+      (t) =>
+        `${t.transactionId}: ${t.network} ${t.type === "airtime" ? "airtime" : t.plan || t.type} N${t.amount} to ${t.phone}, still processing after ${minutes(t)} min${
+          t.providerReference ? ` (${vtu.name} order ${t.providerReference})` : ""
+        }`
+    ),
+    `Check these on ${vtu.name}. If an order shows Completed there, the customer has it; if it is cancelled or refunded there, wallet customers are refunded automatically on the next check.`,
+  ];
+  const count = orders.length;
+  const sent = await sendToOwner(`EscriptPay: ${count} order${count === 1 ? " is" : "s are"} taking too long`, lines);
+  if (sent > 0) await Transaction.updateMany({ _id: { $in: orders.map((t) => t._id) } }, { $set: { stuckAlertedAt: new Date() } });
+  return sent > 0 ? count : 0;
+};
+
 const lowBalanceAlert = async () => {
   if (typeof vtu.getBalance !== "function" || vtu.simulated) return null;
   const threshold = Number(process.env.LOW_BALANCE_ALERT_NAIRA || 3000);
@@ -118,14 +149,18 @@ const lowBalanceAlert = async () => {
 };
 
 const runAlerts = async () => {
-  const [review, balance] = await Promise.all([
+  const [review, balance, stuck] = await Promise.all([
     reviewAlerts().catch((e) => {
       logEvent("alerts.review_failed", { message: e && e.message });
       return 0;
     }),
     lowBalanceAlert().catch(() => null),
+    stuckAlerts().catch((e) => {
+      logEvent("alerts.stuck_failed", { message: e && e.message });
+      return 0;
+    }),
   ]);
-  return { reviewAlerts: review, supplierBalance: balance ? balance.balance : null, lowBalanceAlerted: Boolean(balance && balance.alerted) };
+  return { reviewAlerts: review, stuckAlerts: stuck, supplierBalance: balance ? balance.balance : null, lowBalanceAlerted: Boolean(balance && balance.alerted) };
 };
 
-module.exports = { runAlerts, reviewAlerts, lowBalanceAlert, sendToOwner };
+module.exports = { runAlerts, reviewAlerts, stuckAlerts, lowBalanceAlert, sendToOwner };
