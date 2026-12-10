@@ -94,7 +94,7 @@ const reviewAlerts = async () => {
 
 // Orders the supplier is still "processing" long after they were sent: the
 // customer is waiting and nothing will change on its own. Each one once.
-const STUCK_AFTER_MS = Number(process.env.STUCK_ORDER_ALERT_MINUTES || 30) * 60 * 1000;
+const STUCK_AFTER_MS = Number(process.env.STUCK_ORDER_ALERT_MINUTES || 1) * 60 * 1000;
 
 const stuckAlerts = async () => {
   const now = Date.now();
