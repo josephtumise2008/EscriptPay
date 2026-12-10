@@ -87,7 +87,7 @@ test("an unclear supplier code (ClubKonnect 299) keeps the order open and puts i
   assert.equal(doc().providerStatusCode, "299");
 });
 
-test("an order still not settled after an hour goes to review", async () => {
+test("an order still not settled after 3 minutes goes to review", async () => {
   const { lifecycle, doc } = setup({
     tx: { providerStatus: "processing", status: "pending", paymentStatus: "successful", paymentProvider: "wallet", providerReference: "6722782903", fulfillmentStartedAt: new Date(Date.now() - 70 * 60 * 1000) },
     query: { outcome: "accepted", statusCode: 201 },
@@ -95,7 +95,7 @@ test("an order still not settled after an hour goes to review", async () => {
   await lifecycle.reconcileOrder("t1");
   assert.equal(doc().providerStatus, "processing");
   assert.equal(doc().needsReview, true);
-  assert.equal(doc().failureReason, "not_settled_after_1h");
+  assert.equal(doc().failureReason, "not_settled_after_3min");
 });
 
 test("still processing / unknown answers change nothing", async () => {
@@ -214,4 +214,14 @@ test("no re-send while the first request may still be in flight, and never more 
   });
   await withRef.lifecycle.reconcileOrder("t1");
   assert.equal(withRef.calls.purchase, 0, "the supplier gave an order number, so it did receive it");
+});
+
+test("an order sent a minute ago is not sent to review yet", async () => {
+  const { lifecycle, doc } = setup({
+    tx: { providerStatus: "processing", status: "pending", paymentStatus: "successful", paymentProvider: "wallet", providerReference: "6722792574", fulfillmentStartedAt: new Date(Date.now() - 60 * 1000) },
+    query: { outcome: "accepted", statusCode: 201 },
+  });
+  await lifecycle.reconcileOrder("t1");
+  assert.equal(doc().providerStatus, "processing");
+  assert.notEqual(doc().needsReview, true);
 });
