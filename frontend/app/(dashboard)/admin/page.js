@@ -111,8 +111,11 @@ export default function AdminPage() {
 
   const resolve = async (tx, action) => {
     const prompts = {
-      refunded: "Only mark as refunded after you've refunded the customer (e.g. in your Paystack dashboard → Transactions → Refund). Continue?",
-      delivered: "Mark as delivered? Only do this after confirming delivery with ClubKonnect.",
+      refunded:
+        tx.paymentProvider === "wallet"
+          ? `Refund ${formatNaira(tx.amount)} to ${tx.customer ? tx.customer.name : "the customer"}'s wallet now? Only do this if they did not get it.`
+          : "Only mark as refunded after you've refunded the customer (e.g. in your Paystack dashboard → Transactions → Refund). Continue?",
+      delivered: "Mark as delivered? Only do this after the customer or ClubKonnect confirms they got it.",
       dismissed: "Dismiss this order from the list?",
     };
     if (!window.confirm(prompts[action])) return;
@@ -270,7 +273,7 @@ export default function AdminPage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <button type="button" disabled={busyId === tx.id} onClick={() => resolve(tx, "refunded")} className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-slate-50 disabled:opacity-50">
-                          <RotateCcw size={13} aria-hidden="true" /> Refunded
+                          <RotateCcw size={13} aria-hidden="true" /> {tx.paymentProvider === "wallet" ? "Refund to wallet" : "Refunded"}
                         </button>
                         <button type="button" disabled={busyId === tx.id} onClick={() => resolve(tx, "delivered")} className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
                           <CheckCircle2 size={13} aria-hidden="true" /> Delivered

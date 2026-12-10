@@ -384,6 +384,14 @@ const createOrderLifecycle = ({ Transaction, Plan, payment, vtu, config, logEven
       });
     }
 
+    // The supplier answered with a code that is neither success, failure nor
+    // "still working" (ClubKonnect 299: "ORDER_COMPLETED - Unspecified error
+    // after completion stage"). Nothing will change on its own: keep the order
+    // open and put it in front of the owner to confirm or refund.
+    if (outcome === "pending" && result.outcome === "unknown" && result.statusCode !== undefined && result.statusCode !== null && !claimed.needsReview) {
+      Object.assign(set, { needsReview: true, failureReason: `supplier_unclear_${result.statusCode}` });
+    }
+
     const update = { $set: set };
     if (outcome === "delivered") update.$unset = { failureReason: "" };
     const updated = await Transaction.findOneAndUpdate(

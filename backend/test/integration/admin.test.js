@@ -83,6 +83,31 @@ test("admin can resolve an order that needs review", { skip }, async () => {
   assert.equal(after.adminResolution.action, "refunded");
 });
 
+test("refunding a wallet order under review puts the money back in the wallet, once", { skip }, async () => {
+  const u = await User.findOne({ email: "customer@example.com" });
+  const before = (u.walletBalances && u.walletBalances.test) || 0;
+  const tx = await Transaction.create({
+    user: u._id, transactionId: "ESCP-20261210-UNCLR1", type: "data", network: "Glo", plan: "1.5GB - 14 days (Direct Data)", phone: "+2348074629560",
+    amount: 491, paymentAmountKobo: 49100, status: "pending", paymentStatus: "successful", providerStatus: "processing", providerStatusCode: "299",
+    mode: "test", paymentProvider: "wallet", needsReview: true, failureReason: "supplier_unclear_299",
+  });
+  const admin = createClient(srv.baseUrl);
+  await admin.post("/api/auth/login", { email: "owner@example.com", password: "password123" });
+  const r = await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded" });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.refundedToWallet, true);
+  const after = await User.findById(u._id);
+  assert.equal(after.walletBalances.test - before, 49100);
+  const order = await Transaction.findById(tx._id);
+  assert.equal(order.status, "failed");
+  assert.equal(order.needsReview, false);
+  assert.equal(order.adminResolution.action, "refunded");
+  assert.equal(await WalletEntry.countDocuments({ reference: "RF-ESCP-20261210-UNCLR1" }), 1);
+  // A second tap does nothing.
+  assert.equal((await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded" })).status, 404);
+  assert.equal((await User.findById(u._id)).walletBalances.test - before, 49100);
+});
+
 test("card fees on free wallet top-ups count against profit", { skip }, async () => {
   const u = await User.findOne({ email: "customer@example.com" });
   const admin = createClient(srv.baseUrl);

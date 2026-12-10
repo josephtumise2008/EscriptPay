@@ -9,6 +9,7 @@ const WalletEntry = require("../models/WalletEntry");
 const { vtu, config } = require("../services");
 const { providerFee } = require("../services/walletFee");
 const { logEvent } = require("../utils/logger");
+const wallet = require("../services/wallet");
 
 const LAGOS_OFFSET_MS = 60 * 60 * 1000; // WAT = UTC+1, no daylight saving
 const dayKey = (date) => new Date(new Date(date).getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
@@ -181,9 +182,36 @@ const resolveTransaction = async (req, res) => {
   if (!mongoose.isValidObjectId(id) || !["refunded", "delivered", "dismissed"].includes(action)) {
     return res.status(400).json({ success: false, message: "Choose refunded, delivered or dismissed." });
   }
+  const adminResolution = { action, note, at: new Date(), by: req.userId };
+
+  // Wallet orders: "refunded" means put the money back in the customer's
+  // wallet now. The refund is keyed to the order, so it can't happen twice.
+  if (action === "refunded") {
+    const current = await Transaction.findOne({ _id: id, needsReview: true }).lean();
+    if (!current) return res.status(404).json({ success: false, message: "That order no longer needs review." });
+    if (current.paymentProvider === "wallet") {
+      const failed = await Transaction.findOneAndUpdate(
+        { _id: id, needsReview: true, providerStatus: { $ne: "successful" } },
+        { $set: { providerStatus: "failed", status: "failed", failureReason: "refunded_by_admin" } },
+        { returnDocument: "after" }
+      );
+      if (!failed) return res.status(409).json({ success: false, message: "This order was delivered, so it can't be refunded." });
+      const refund = await wallet.refundOrder(failed);
+      if (!["refunded", "already_refunded"].includes(refund.outcome)) {
+        return res.status(500).json({ success: false, message: "The refund didn't go through. Try again." });
+      }
+      await Transaction.updateOne(
+        { _id: id },
+        { $set: { needsReview: Boolean(refund.tx && refund.tx.needsReview), adminResolution, failureReason: "refunded_by_admin" } }
+      );
+      logEvent("admin.resolved", { transactionId: failed.transactionId, action, wallet: refund.outcome });
+      return res.json({ success: true, refundedToWallet: true });
+    }
+  }
+
   const set = {
     needsReview: false,
-    adminResolution: { action, note, at: new Date(), by: req.userId },
+    adminResolution,
   };
   if (action === "delivered") Object.assign(set, { status: "successful", providerStatus: "successful", deliveredAt: new Date() });
   if (action === "refunded") Object.assign(set, { status: "failed", failureReason: "refunded_by_admin" });
