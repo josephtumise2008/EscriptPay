@@ -276,6 +276,8 @@ const createOrderLifecycle = ({ Transaction, Plan, payment, vtu, config, logEven
   // not confirmed ("processing"), or whose outcome was ambiguous ("unknown",
   // e.g. a timeout). Idempotent and throttled; never re-sends the purchase.
   //   -> { outcome: "delivered" | "failed" | "pending" | "skipped", tx }
+  const UNSETTLED_REVIEW_MS = Number(config.unsettledReviewMinutes || 65) * 60 * 1000;
+
   const reconcileOrder = async (txOrId, { minIntervalMs, source = "poll", notFoundGraceMs = NOT_FOUND_GRACE_MS } = {}) => {
     const interval = Number.isFinite(minIntervalMs) ? minIntervalMs : config.statusCheckIntervalMs || 20000;
     const tx = txOrId && txOrId._id ? txOrId : await reload(txOrId);
@@ -390,6 +392,12 @@ const createOrderLifecycle = ({ Transaction, Plan, payment, vtu, config, logEven
     // open and put it in front of the owner to confirm or refund.
     if (outcome === "pending" && result.outcome === "unknown" && result.statusCode !== undefined && result.statusCode !== null && !claimed.needsReview) {
       Object.assign(set, { needsReview: true, failureReason: `supplier_unclear_${result.statusCode}` });
+    }
+    // ClubKonnect retries unresponsive networks for up to 1 hour. Past that,
+    // an order still not settled needs the owner (deliver or refund) instead
+    // of leaving the customer waiting.
+    else if (outcome === "pending" && !claimed.needsReview && ageMs >= UNSETTLED_REVIEW_MS) {
+      Object.assign(set, { needsReview: true, failureReason: "not_settled_after_1h" });
     }
 
     const update = { $set: set };

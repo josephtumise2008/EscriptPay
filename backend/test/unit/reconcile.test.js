@@ -87,6 +87,17 @@ test("an unclear supplier code (ClubKonnect 299) keeps the order open and puts i
   assert.equal(doc().providerStatusCode, "299");
 });
 
+test("an order still not settled after an hour goes to review", async () => {
+  const { lifecycle, doc } = setup({
+    tx: { providerStatus: "processing", status: "pending", paymentStatus: "successful", paymentProvider: "wallet", providerReference: "6722782903", fulfillmentStartedAt: new Date(Date.now() - 70 * 60 * 1000) },
+    query: { outcome: "accepted", statusCode: 201 },
+  });
+  await lifecycle.reconcileOrder("t1");
+  assert.equal(doc().providerStatus, "processing");
+  assert.equal(doc().needsReview, true);
+  assert.equal(doc().failureReason, "not_settled_after_1h");
+});
+
 test("still processing / unknown answers change nothing", async () => {
   for (const query of [{ outcome: "accepted", statusCode: 300 }, { outcome: "unknown" }, new Error("timeout")]) {
     const { lifecycle, doc } = setup({
