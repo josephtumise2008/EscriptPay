@@ -9,6 +9,7 @@ const refreshOrder = async (tx, options = {}) => {
   if (current && current.providerStatus === "failed" && current.paymentProvider === "wallet") {
     const refunded = await wallet.refundOrder(current);
     current = refunded.tx || current;
+    if (refunded.outcome === "refunded") require("./orderNotify").notifyRefunded(current);
   }
   return { outcome: result.outcome, tx: current };
 };

@@ -12,6 +12,7 @@ const { logEvent } = require("../utils/logger");
 const onDelivered = (tx) =>
   Promise.allSettled([
     require("./deliveryEmail").emailDelivery(tx),
+    require("./orderNotify").notifyDelivered(tx),
     require("./giftBox")
       .onOrderDelivered(tx)
       .catch((error) => logEvent("gift.credit_failed", { transactionId: tx && tx.transactionId, message: error && error.message })),

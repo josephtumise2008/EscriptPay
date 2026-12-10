@@ -205,6 +205,7 @@ const resolveTransaction = async (req, res) => {
         { _id: id },
         { $set: { needsReview: Boolean(refund.tx && refund.tx.needsReview), adminResolution, failureReason: "refunded_by_admin" } }
       );
+      if (refund.outcome === "refunded") require("../services/orderNotify").notifyRefunded(refund.tx || failed);
       logEvent("admin.resolved", { transactionId: failed.transactionId, action, wallet: refund.outcome });
       return res.json({ success: true, refundedToWallet: true });
     }

@@ -78,7 +78,7 @@ function MobileTabBar({ pathname }) {
 // only when there is no in-app page to return to (opened from a link,
 // bookmark or new tab).
 // Pages that fill the phone screen with their own bottom panel (no tab bar).
-const FULL_SCREEN = ["/buy-data", "/buy-airtime"];
+const FULL_SCREEN = ["/buy-data", "/buy-airtime", "/success"];
 
 const BACK_ROUTES = [
   { match: (p) => /^\/history\/.+/.test(p), fallback: () => "/history" },
