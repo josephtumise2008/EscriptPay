@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAutoNetwork } from "@/components/NumberPicker";
-import { NumberCard, PayPanel, NETWORK_LIST, makeReference, screenClass } from "@/components/BuyParts";
+import { NumberCard, PayPanel, SendingScreen, NETWORK_LIST, makeReference, screenClass } from "@/components/BuyParts";
 import { validateNigerianPhone } from "@/lib/validators";
 import { createAirtimeTransaction, errorMessage } from "@/lib/api";
 import { continueAfterOrder } from "@/lib/checkout";
@@ -147,6 +147,10 @@ export default function BuyAirtimeScreen({ initialNetwork = "", initialAmount = 
           <span className={`shrink-0 text-[12px] ${customError ? "text-red-500" : "text-ink-400"}`}>{customError || "₦100 – ₦10,000"}</span>
         </label>
       </section>
+
+      {processing && amountValid && (
+        <SendingScreen title="Sending your airtime…" what={`${formatNaira(finalAmount)} airtime`} network={network} to={phone} amount={formatNaira(finalAmount)} />
+      )}
 
       <PayPanel
         amount={amountValid ? finalAmount : NaN}

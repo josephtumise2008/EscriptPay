@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { describePlan, durationOf } from "@/components/PlanList";
 import { useAutoNetwork } from "@/components/NumberPicker";
-import { NumberCard, PayPanel, NETWORK_LIST, makeReference, screenClass } from "@/components/BuyParts";
+import { NumberCard, PayPanel, SendingScreen, NETWORK_LIST, makeReference, screenClass } from "@/components/BuyParts";
 import { validateNigerianPhone } from "@/lib/validators";
 import { createDataTransaction, getPlans, getPlanById, errorMessage } from "@/lib/api";
 import { continueAfterOrder } from "@/lib/checkout";
@@ -223,6 +223,10 @@ export default function BuyDataScreen({ initialNetwork = "", initialPlanId = "",
           </ul>
         )}
       </section>
+
+      {processing && selected && (
+        <SendingScreen title="Sending your data…" what={title} network={network} to={phone} amount={formatNaira(selected.price)} />
+      )}
 
       <PayPanel
         amount={selected ? selected.price : NaN}

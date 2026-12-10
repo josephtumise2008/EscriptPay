@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Contact, Wallet, Plus, AlertCircle, Loader2, X, Check } from "lucide-react";
+import { ChevronDown, Contact, Wallet, Plus, AlertCircle, Loader2, X, Check, Send } from "lucide-react";
 import NetworkBadge, { NETWORKS } from "@/components/NetworkBadge";
 import { getNumbers } from "@/lib/api";
 import { formatNaira } from "@/lib/format";
@@ -230,5 +230,54 @@ export function PayPanel({ amount, buyLabel, idleLabel, processing, error, onBuy
         {processing ? "Processing…" : !hasAmount ? idleLabel : short ? "Add money to continue" : buyLabel}
       </button>
     </footer>
+  );
+}
+
+// Shown the moment Buy is tapped, while the network delivers (wallet orders
+// wait for the network's answer before the order page opens).
+export function SendingScreen({ title, what, network, to, amount }) {
+  return (
+    <div role="status" aria-live="polite" className="app-skin fixed inset-0 z-50 flex flex-col gap-3 bg-slate-50 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(var(--top-inset)+4.5rem)]">
+      <section className="card mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-[26px] px-[18px] pb-7 pt-9 text-center">
+        <div className="relative flex h-[120px] w-[120px] items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 animate-spin rounded-full motion-reduce:animate-none"
+            style={{
+              animationDuration: "1.1s",
+              background: "conic-gradient(from 0deg, transparent 0 25%, #6366f1 60%, #22d3ee 100%)",
+              WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px))",
+              mask: "radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px))",
+            }}
+          />
+          <span className="flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[#ede9fe] text-[#4f46e5] dark:bg-[#1e1b3a] dark:text-[#a5b4fc]">
+            <Send size={40} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-[24px] font-bold tracking-[-0.01em] text-ink-900">{title}</p>
+          <p className="mx-auto max-w-[300px] text-[15px] leading-relaxed text-ink-500">This usually takes a few seconds. Please don&apos;t close the app.</p>
+        </div>
+        <div className="mt-2 grid w-full grid-cols-3 gap-1.5" aria-hidden="true">
+          {[["Paid", "done"], [`Sent to ${network}`, "now"], ["Delivered", "todo"]].map(([label, st]) => (
+            <div key={label} className="flex flex-col items-center gap-1.5">
+              <span className={`h-1 w-full rounded-full ${st === "done" ? "bg-[#6366f1]" : st === "now" ? "bg-[#c7d2fe] dark:bg-[#3b3970]" : "bg-slate-200"}`} />
+              <span className={`text-[12px] ${st === "todo" ? "font-medium text-ink-500" : "font-semibold text-ink-900"}`}>{label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="card mx-auto w-full max-w-xl rounded-[22px] px-4 py-1.5">
+        <div className="flex items-center gap-3 border-b border-slate-200 py-4">
+          <NetworkBadge network={network} size={42} />
+          <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink-900">{what}</span>
+          <span className="text-[18px] font-bold tabular-nums text-ink-900">{amount}</span>
+        </div>
+        <div className="flex justify-between gap-3 py-3.5 text-[14px]">
+          <span className="text-ink-500">To</span>
+          <span className="font-semibold tabular-nums text-ink-900">{to}</span>
+        </div>
+      </section>
+    </div>
   );
 }
