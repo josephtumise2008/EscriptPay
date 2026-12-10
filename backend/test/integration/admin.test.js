@@ -108,6 +108,24 @@ test("refunding a wallet order under review puts the money back in the wallet, o
   assert.equal((await User.findById(u._id)).walletBalances.test - before, 49100);
 });
 
+test("owner can look up a customer's wallet by email or phone; customers can't", { skip }, async () => {
+  const customer = createClient(srv.baseUrl);
+  await customer.post("/api/auth/login", { email: "customer@example.com", password: "password123" });
+  assert.equal((await customer.get("/api/admin/customers?q=customer@example.com")).status, 403);
+
+  const admin = createClient(srv.baseUrl);
+  await admin.post("/api/auth/login", { email: "owner@example.com", password: "password123" });
+  const byEmail = await admin.get("/api/admin/customers?q=Customer@Example.com");
+  assert.equal(byEmail.status, 200);
+  const c = byEmail.body.customers[0];
+  assert.equal(c.email, "customer@example.com");
+  assert.equal(typeof c.balance, "number");
+  assert.ok(Array.isArray(c.entries) && Array.isArray(c.orders));
+  assert.equal((await admin.get("/api/admin/customers?q=08012345678")).status, 200);
+  assert.equal((await admin.get("/api/admin/customers?q=nobody@example.com")).status, 404);
+  assert.equal((await admin.get("/api/admin/customers?q=123")).status, 400);
+});
+
 test("card fees on free wallet top-ups count against profit", { skip }, async () => {
   const u = await User.findOne({ email: "customer@example.com" });
   const admin = createClient(srv.baseUrl);

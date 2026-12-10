@@ -10,6 +10,7 @@ const { vtu, config } = require("../services");
 const { providerFee } = require("../services/walletFee");
 const { logEvent } = require("../utils/logger");
 const wallet = require("../services/wallet");
+const { validateNigerianPhone } = require("../utils/validators");
 
 const LAGOS_OFFSET_MS = 60 * 60 * 1000; // WAT = UTC+1, no daylight saving
 const dayKey = (date) => new Date(new Date(date).getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
@@ -234,4 +235,63 @@ const updateMessage = async (req, res) => {
   return res.json({ success: true });
 };
 
-module.exports = { overview, resolveTransaction, updateMessage };
+// GET /api/admin/customers?q=<email or phone>
+// Read-only: one customer's wallet balance, wallet history and latest orders.
+const findCustomer = async (req, res) => {
+  const q = String((req.query || {}).q || "").trim().slice(0, 120);
+  if (!q) return res.status(400).json({ success: false, message: "Type an email or phone number." });
+  const mode = config.paymentMode;
+  let filter;
+  if (q.includes("@")) {
+    filter = { email: q.toLowerCase() };
+  } else {
+    const phone = validateNigerianPhone(q);
+    if (!phone.valid) return res.status(400).json({ success: false, message: "Enter a full email or an 11-digit phone number." });
+    const local = "0" + phone.normalized.slice(4);
+    filter = { phone: { $in: [phone.normalized, local, phone.normalized.slice(1)] } };
+  }
+  const users = await User.find(filter).select("name email phone createdAt walletBalances").limit(5).lean();
+  if (!users.length) return res.status(404).json({ success: false, message: "No customer with that email or phone." });
+
+  const customers = await Promise.all(
+    users.map(async (u) => {
+      const [entries, orders] = await Promise.all([
+        WalletEntry.find({ user: u._id, mode }).sort({ createdAt: -1 }).limit(20).lean(),
+        Transaction.find({ user: u._id, mode }).sort({ createdAt: -1 }).limit(10).lean(),
+      ]);
+      return {
+        id: String(u._id),
+        name: u.name,
+        email: u.email,
+        phone: u.phone,
+        joinedAt: u.createdAt,
+        balance: ((u.walletBalances && u.walletBalances[mode]) || 0) / 100,
+        entries: entries.map((e) => ({
+          reference: e.reference,
+          kind: e.kind,
+          direction: e.direction,
+          amount: (e.amountKobo || 0) / 100,
+          status: e.status,
+          description: e.description || "",
+          balanceAfter: Number.isFinite(e.balanceAfterKobo) ? e.balanceAfterKobo / 100 : null,
+          createdAt: e.createdAt,
+        })),
+        orders: orders.map((t) => ({
+          transactionId: t.transactionId,
+          type: t.type,
+          network: t.network,
+          plan: t.plan,
+          phone: t.phone,
+          amount: t.amount,
+          status: t.status,
+          providerStatus: t.providerStatus,
+          paymentProvider: t.paymentProvider,
+          createdAt: t.createdAt,
+        })),
+      };
+    })
+  );
+  return res.json({ success: true, customers });
+};
+
+module.exports = { overview, resolveTransaction, updateMessage, findCustomer };

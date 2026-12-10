@@ -301,6 +301,11 @@ export const getAdminOverview = async (days = 30) => {
   return data;
 };
 
+export const getAdminCustomer = async (q) => {
+  const { data } = await api.get("/api/admin/customers", { params: { q } });
+  return data.customers || [];
+};
+
 export const resolveAdminTransaction = async (id, action, note = "") => {
   const { data } = await api.post(`/api/admin/transactions/${id}/resolve`, { action, note });
   return data;

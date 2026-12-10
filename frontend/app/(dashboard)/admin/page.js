@@ -21,6 +21,7 @@ import { useAuth } from "@/lib/auth-context";
 import { getAdminOverview, resolveAdminTransaction, updateAdminMessage, errorMessage } from "@/lib/api";
 import { formatNaira, formatDateTime } from "@/lib/format";
 import SelfOrder from "@/components/admin/SelfOrder";
+import CustomerLookup from "@/components/admin/CustomerLookup";
 
 const RANGES = [
   { days: 1, label: "Today" },
@@ -315,6 +316,8 @@ export default function AdminPage() {
               </ul>
             </section>
           )}
+
+          <CustomerLookup />
 
           <section aria-labelledby="messages-heading">
             <h2 id="messages-heading" className="mb-3 font-display text-lg font-bold text-ink-800">
