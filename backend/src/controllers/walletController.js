@@ -37,6 +37,15 @@ const getWallet = async (req, res) => {
   }
 };
 
+// GET /api/wallet/rewards — gift cashback + invite rewards earned.
+const getRewards = async (req, res) => {
+  try {
+    return res.json({ success: true, rewards: await wallet.rewardSummary(req.userId, { limit: 20 }) });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Could not load your rewards." });
+  }
+};
+
 // GET /api/wallet/balance — lightweight, polled by the header.
 const getBalance = async (req, res) => {
   try {
@@ -168,4 +177,4 @@ const createAccount = async (req, res) => {
   }
 };
 
-module.exports = { getAccount, createAccount, getWallet, getBalance, fundWallet, verifyFunding, quoteFunding, removeCard };
+module.exports = { getAccount, createAccount, getWallet, getRewards, getBalance, fundWallet, verifyFunding, quoteFunding, removeCard };

@@ -237,6 +237,12 @@ export const getWallet = async (params = {}) => {
   return data;
 };
 
+// Rewards tab: gift cashback + invite rewards earned.
+export const getRewards = async () => {
+  const { data } = await api.get("/api/wallet/rewards");
+  return data.rewards;
+};
+
 export const getWalletBalance = async () => {
   const { data } = await api.get("/api/wallet/balance");
   return data.wallet;

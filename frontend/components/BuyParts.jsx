@@ -235,7 +235,7 @@ export function PayPanel({ amount, buyLabel, idleLabel, processing, error, onBuy
 
 // Shown the moment Buy is tapped, while the network delivers (wallet orders
 // wait for the network's answer before the order page opens).
-export function SendingScreen({ title, what, network, to, amount }) {
+export function SendingScreen({ title, what, network, to, amount, badge = null }) {
   return (
     <div role="status" aria-live="polite" className="app-skin fixed inset-0 z-50 flex flex-col gap-3 bg-slate-50 px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(var(--top-inset)+4.5rem)]">
       <section className="card mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-[26px] px-[18px] pb-7 pt-9 text-center">
@@ -269,7 +269,7 @@ export function SendingScreen({ title, what, network, to, amount }) {
       </section>
       <section className="card mx-auto w-full max-w-xl rounded-[22px] px-4 py-1.5">
         <div className="flex items-center gap-3 border-b border-slate-200 py-4">
-          <NetworkBadge network={network} size={42} />
+          {badge || <NetworkBadge network={network} size={42} />}
           <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink-900">{what}</span>
           <span className="text-[18px] font-bold tabular-nums text-ink-900">{amount}</span>
         </div>

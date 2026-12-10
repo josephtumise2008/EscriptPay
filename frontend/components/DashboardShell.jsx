@@ -7,6 +7,7 @@ import { LayoutDashboard, Wifi, Phone, History, UserRound, Settings, LogOut, Che
 import Logo from "@/components/Logo";
 import WalletPill from "@/components/WalletBalance";
 import ThemeToggle from "@/components/ThemeToggle";
+import ThemeSwitch from "@/components/ThemeSwitch";
 import BackgroundGradient from "@/components/BackgroundGradient";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NotificationBell from "@/components/NotificationBell";
@@ -78,7 +79,11 @@ function MobileTabBar({ pathname }) {
 // only when there is no in-app page to return to (opened from a link,
 // bookmark or new tab).
 // Pages that fill the phone screen with their own bottom panel (no tab bar).
-const FULL_SCREEN = ["/buy-data", "/buy-airtime", "/success"];
+const FULL_SCREEN = ["/buy-data", "/buy-airtime", "/success", "/cable-tv", "/electricity"];
+const isFullScreen = (p) => FULL_SCREEN.includes(p) || /^\/history\/.+/.test(p);
+
+// Tab pages show a big title on phones instead of a back button.
+const TAB_TITLES = { "/refer": "Rewards", "/history": "History", "/profile": "Account" };
 
 const BACK_ROUTES = [
   { match: (p) => /^\/history\/.+/.test(p), fallback: () => "/history" },
@@ -215,6 +220,7 @@ export default function DashboardShell({ children }) {
 
   if (!user || user.needsEmailVerification) return null;
 
+  const tabTitle = TAB_TITLES[pathname];
   const back = BACK_ROUTES.find((r) => r.match(pathname));
   const firstName = (user.name || "").split(" ")[0] || "there";
   const openLogout = () => logout();
@@ -265,7 +271,14 @@ export default function DashboardShell({ children }) {
         <header className="sticky top-[var(--top-inset)] z-40 border-b border-transparent bg-slate-50 lg:border-slate-200/70 lg:bg-white/85 lg:backdrop-blur-xl before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--top-inset)] before:bg-inherit before:content-['']">
           <div className="relative flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
             <div className="flex min-w-0 items-center">
-              {back ? (
+              {tabTitle ? (
+                <>
+                  <span aria-hidden="true" className="text-[24px] font-bold tracking-[-0.01em] text-ink-900 lg:hidden">{tabTitle}</span>
+                  <span className="hidden lg:block">
+                    <BackButton previous={previousUrl} fallbackUrl="/dashboard" />
+                  </span>
+                </>
+              ) : back ? (
                 <>
                   <BackButton previous={previousUrl} fallbackUrl={back.fallback(currentSearch)} />
                   <span className="pointer-events-none absolute inset-x-0 text-center text-[17px] font-semibold text-ink-900 lg:hidden">
@@ -290,12 +303,12 @@ export default function DashboardShell({ children }) {
             <div className="relative z-10 flex items-center gap-1 sm:gap-1.5">
               {/* The dashboard and wallet page already show the balance large. */}
               {!["/dashboard", "/wallet"].includes(pathname) && <WalletPill className="mr-0.5 hidden sm:mr-1 lg:flex" />}
-              <ThemeToggle className="hidden lg:inline-flex" />
+              {pathname === "/dashboard" ? <ThemeSwitch className="mr-1" /> : <ThemeToggle className="hidden lg:inline-flex" />}
               <NotificationBell />
               <a
                 href={`mailto:${BUSINESS.supportEmail}?subject=${encodeURIComponent("EscriptPay help")}`}
                 aria-label="Help"
-                className={`focus-ring icon-btn order-first rounded-full ${back ? "hidden lg:inline-flex" : ""}`}
+                className={`focus-ring icon-btn order-first rounded-full ${back || tabTitle ? "hidden lg:inline-flex" : ""}`}
               >
                 <Headset size={22} strokeWidth={1.7} aria-hidden="true" />
               </a>
@@ -303,7 +316,7 @@ export default function DashboardShell({ children }) {
           </div>
         </header>
 
-        <main className={`flex-1 px-3 pt-5 sm:px-6 lg:px-8 lg:py-8 ${FULL_SCREEN.includes(pathname) ? "pb-0" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}`}>
+        <main className={`flex-1 px-3 pt-5 sm:px-6 lg:px-8 lg:py-8 ${isFullScreen(pathname) ? "pb-0" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}`}>
           {/* Keyed by route: only the page content fades in on navigation —
               the sidebar and header stay put and never re-animate. */}
           <div key={pathname} className="route-enter mx-auto max-w-6xl">
@@ -312,7 +325,7 @@ export default function DashboardShell({ children }) {
         </main>
       </div>
 
-      {!FULL_SCREEN.includes(pathname) && <MobileTabBar pathname={pathname} />}
+      {!isFullScreen(pathname) && <MobileTabBar pathname={pathname} />}
 
       <LogoutErrorToast message={logoutError} />
       <PushPrompt />

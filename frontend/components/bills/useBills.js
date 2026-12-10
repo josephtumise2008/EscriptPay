@@ -75,7 +75,9 @@ const makeReference = () =>
   typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `ref_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
 // Places the order (wallet or Paystack popup) and moves on to the order page.
-export function useBillOrder(amount, from) {
+// walletOnly: the 2026 screens always pay from the wallet (the pay panel
+// sends people to Add money when the balance is short).
+export function useBillOrder(amount, from, { walletOnly = false } = {}) {
   const router = useRouter();
   const pay = usePayWith(amount);
   const { applyBalance, refresh } = useWallet();
@@ -93,14 +95,15 @@ export function useBillOrder(amount, from) {
 
   const submit = async (body) => {
     setError("");
-    if (pay.value === "wallet" && !pay.enough) {
-      setError("Your wallet balance is too low for this. Fund your wallet or choose card / bank.");
+    const payWith = walletOnly ? "wallet" : pay.value;
+    if (payWith === "wallet" && !pay.enough) {
+      setError(walletOnly ? "Your wallet balance is too low for this. Add money to continue." : "Your wallet balance is too low for this. Fund your wallet or choose card / bank.");
       return;
     }
     if (!clientRef.current) clientRef.current = makeReference();
     setProcessing(true);
     try {
-      const data = await createBillTransaction({ ...body, payWith: pay.value, clientReference: clientRef.current });
+      const data = await createBillTransaction({ ...body, payWith, clientReference: clientRef.current });
       clientRef.current = null;
       if (data.wallet) applyBalance(data.wallet.balance);
       const step = await continueAfterOrder(router, data, from);
@@ -109,7 +112,7 @@ export function useBillOrder(amount, from) {
       clientRef.current = null;
       setError(errorMessage(err, "Purchase could not be completed. Please try again."));
       setProcessing(false);
-      if (pay.value === "wallet") refresh();
+      if (payWith === "wallet") refresh();
     }
   };
 

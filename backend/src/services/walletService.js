@@ -487,6 +487,32 @@ const createWalletService = ({
     return { entries, total };
   };
 
+  // Rewards tab: everything earned from gift boxes and invites (successful
+  // credits only), with totals per kind and the most recent entries.
+  const rewardSummary = async (userId, { limit = 20 } = {}) => {
+    const entries = await WalletEntry.find(
+      { user: userId, mode, kind: { $in: ["gift", "referral"] }, direction: "credit", status: "successful" },
+      { kind: 1, amountKobo: 1, description: 1, createdAt: 1 }
+    )
+      .sort({ createdAt: -1 })
+      .lean();
+    const sum = (kind) => entries.filter((e) => e.kind === kind).reduce((n, e) => n + e.amountKobo, 0);
+    const giftKobo = sum("gift");
+    const referralKobo = sum("referral");
+    return {
+      total: (giftKobo + referralKobo) / 100,
+      gift: giftKobo / 100,
+      referral: referralKobo / 100,
+      recent: entries.slice(0, limit).map((e) => ({
+        id: String(e._id),
+        kind: e.kind,
+        amount: e.amountKobo / 100,
+        description: e.description || (e.kind === "gift" ? "Daily gift box cashback" : "Invite reward"),
+        createdAt: e.createdAt,
+      })),
+    };
+  };
+
   const quote = (amountNaira) => {
     const checkout = payment.requiresCheckout === true;
     const amountKobo = Math.round(amountNaira * 100);
@@ -507,6 +533,7 @@ const createWalletService = ({
     recordPurchase,
     refundOrder,
     listEntries,
+    rewardSummary,
   };
 };
 

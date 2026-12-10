@@ -183,7 +183,7 @@ export default function InstallApp({ variant = "row", rowClass = "", iconBox = "
     <>
       <button type="button" onClick={start} className={rowClass}>
         <span className={iconBox}><Download size={17} aria-hidden="true" /></span>
-        Install app
+        <span className="flex-1 text-left">Install the app</span>
       </button>
     </>
   );

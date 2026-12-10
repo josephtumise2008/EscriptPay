@@ -1,71 +1,140 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gift, Copy, Check, Share2, UserPlus, Wallet, Sparkles, Users, AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { Gift, Loader2, AlertCircle, Check } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { getReferrals, errorMessage } from "@/lib/api";
-import { formatNaira, formatDate } from "@/lib/format";
+import { getReferrals, getRewards, getGiftBox, openGiftBox, errorMessage } from "@/lib/api";
+import { formatNaira, formatDateTime } from "@/lib/format";
+import { useWallet } from "@/lib/wallet-context";
 
-const WhatsAppIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.43 9.43 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 9.44 9.45c0 5.21-4.24 9.44-9.45 9.44m8.04-17.49A11.3 11.3 0 0 0 12.05.68C5.78.68.68 5.78.67 12.04c0 2 .52 3.96 1.52 5.68L.57 23.6l6.03-1.58a11.34 11.34 0 0 0 5.44 1.39h.01c6.26 0 11.37-5.1 11.37-11.37a11.3 11.3 0 0 0-3.33-8.03" />
-  </svg>
-);
+// Rewards tab (2026 design): what you've earned, today's gift box, invites,
+// and recent rewards.
 
-export default function ReferPage() {
-  const [data, setData] = useState(null);
+const card = "card rounded-[22px] p-3.5";
+
+function Amount({ value }) {
+  const [whole, kobo] = Number(value || 0).toFixed(2).split(".");
+  return (
+    <p className="mt-1 flex items-baseline gap-[3px] font-semibold tabular-nums">
+      <span className="text-[19px] opacity-90">₦</span>
+      <span className="text-[32px] leading-none">{Number(whole).toLocaleString("en-NG")}</span>
+      <span className="text-[17px] opacity-80">.{kobo}</span>
+    </p>
+  );
+}
+
+function GiftCard() {
+  const { refresh } = useWallet();
+  const [gift, setGift] = useState(null);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
-  const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-    getReferrals()
-      .then((r) => active && setData(r))
-      .catch((err) => active && setError(errorMessage(err, "Could not load your invites.")));
+    getGiftBox()
+      .then((g) => active && setGift(g))
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const message = data
-    ? `I buy cheap data, airtime, TV and electricity on EscriptPay. Sign up with my link: ${data.link}`
-    : "";
+  if (!gift || !gift.enabled) return null;
 
-  const copy = async (what, text) => {
+  const open = async () => {
+    setOpening(true);
+    setError("");
     try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const el = document.createElement("textarea");
-      el.value = text;
-      document.body.appendChild(el);
-      el.select();
-      try {
-        document.execCommand("copy");
-      } catch {}
-      el.remove();
+      const g = await openGiftBox();
+      setGift(g);
+      if (g.status === "credited") refresh();
+    } catch (err) {
+      setError(errorMessage(err, "Could not open your gift. Please try again."));
+    } finally {
+      setOpening(false);
     }
-    setCopied(what);
-    setTimeout(() => setCopied(""), 2000);
   };
 
-  const share = async () => {
-    try {
-      await navigator.share({ title: "EscriptPay", text: message });
-    } catch {}
-  };
+  let title = "Today's gift box is ready";
+  let sub = `Open it, then buy ${formatNaira(gift.minPurchase)}+ data today to collect up to ${formatNaira(gift.maxPrize)}.`;
+  let action = (
+    <button
+      type="button"
+      onClick={open}
+      disabled={opening}
+      className="ep-gradient focus-ring press flex h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-bold text-[#ffffff] disabled:opacity-70"
+    >
+      {opening && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+      {opening ? "Opening" : "Open"}
+    </button>
+  );
+  if (gift.opened) {
+    action = null;
+    if (gift.status === "credited") {
+      title = `${formatNaira(gift.prize)} added to your wallet`;
+      sub = "A new gift box opens tomorrow.";
+    } else if (gift.status === "budget_out") {
+      title = "Today's gifts have all been claimed";
+      sub = "Be early tomorrow.";
+    } else if (gift.status === "crediting") {
+      title = `Adding ${formatNaira(gift.prize)} to your wallet…`;
+      sub = "This takes a moment.";
+    } else {
+      title = `You won ${formatNaira(gift.prize)} cashback`;
+      sub = `Buy ${formatNaira(gift.minPurchase)}+ data before midnight to collect it.`;
+      action = (
+        <Link href="/buy-data" className="ep-gradient focus-ring press flex h-[38px] shrink-0 items-center rounded-full px-4 text-[13.5px] font-bold text-[#ffffff]">
+          Buy data
+        </Link>
+      );
+    }
+  }
+
+  return (
+    <section aria-labelledby="gift-title" className={`${card} flex items-center gap-3`} aria-live="polite">
+      <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#fef3c7] text-[#b45309] dark:bg-[#3a2a08] dark:text-[#fcd34d]">
+        <Gift size={26} strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span id="gift-title" className="block text-[15.5px] font-bold text-ink-900">{title}</span>
+        <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-500">{error || sub}</span>
+      </span>
+      {action}
+    </section>
+  );
+}
+
+export default function RewardsPage() {
+  const [refs, setRefs] = useState(null);
+  const [rewards, setRewards] = useState(null);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [all, setAll] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getReferrals(), getRewards()])
+      .then(([r, w]) => {
+        if (!active) return;
+        setRefs(r);
+        setRewards(w);
+      })
+      .catch((err) => active && setError(errorMessage(err, "Could not load your rewards.")));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (error) {
     return (
-      <div role="alert" className="card flex items-center gap-2 p-5 text-sm font-medium text-red-600">
+      <div role="alert" className="card flex items-center gap-2 rounded-[22px] p-5 text-sm font-medium text-red-600">
         <AlertCircle size={18} aria-hidden="true" />
         {error}
       </div>
     );
   }
-
-  if (!data) {
+  if (!refs || !rewards) {
     return (
       <div className="flex justify-center py-20">
         <LoadingSpinner />
@@ -73,150 +142,131 @@ export default function ReferPage() {
     );
   }
 
-  const steps = [
-    { icon: Share2, title: "Share your link", text: "Send it on WhatsApp, Instagram or anywhere." },
-    { icon: UserPlus, title: "Friend signs up", text: "They create an account with your link or code." },
-    { icon: Wallet, title: `They top up ${formatNaira(data.minTopup)}+`, text: `You get ${formatNaira(data.reward)} in your wallet, instantly.` },
-  ];
+  const message = `I buy cheap data, airtime, TV and electricity on EscriptPay. Sign up with my link: ${refs.link}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(refs.code);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const share = async () => {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "EscriptPay", text: message });
+      } catch {
+        // closed
+      }
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const waiting = Math.max(0, (refs.invited || 0) - (refs.rewarded || 0));
+  const list = all ? rewards.recent : rewards.recent.slice(0, 3);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <section className="wallet-gradient relative overflow-hidden rounded-3xl p-5 brand-contrast shadow-[0_30px_60px_-34px_rgb(91_79_240/0.8)] sm:p-7">
-        <div aria-hidden="true" className="wallet-sheen pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full border border-[#ffffff]/15" />
-        <div className="relative">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#ffffff]/75">
-            <Gift size={14} aria-hidden="true" />
-            Invite &amp; earn
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Get {formatNaira(data.reward)} for every friend you bring
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-[#ffffff]/80">
-            When a friend signs up with your link and adds {formatNaira(data.minTopup)} or more to their wallet, we add{" "}
-            {formatNaira(data.reward)} to yours. Spend it on data, airtime, TV, electricity or exam PINs.
-          </p>
+    <div className="-mt-2 flex flex-col gap-2.5 lg:mt-0 lg:max-w-2xl">
+      <h1 className="sr-only">Rewards</h1>
 
-          <div className="mt-5 rounded-2xl bg-[#ffffff]/12 p-3 ring-1 ring-[#ffffff]/20 sm:p-4">
-            <p className="text-xs font-semibold text-[#ffffff]/70">Your invite link</p>
-            <div className="mt-1.5 flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{data.link.replace(/^https?:\/\//, "")}</span>
-              <button
-                type="button"
-                onClick={() => copy("link", data.link)}
-                className="focus-ring press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#ffffff] px-3 text-xs font-bold text-[#5b21b6]"
-              >
-                {copied === "link" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-                {copied === "link" ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-[#ffffff]/70">
-              Or they can type your code when signing up:{" "}
-              <button
-                type="button"
-                onClick={() => copy("code", data.code)}
-                className="focus-ring rounded font-mono text-sm font-bold tracking-widest text-[#ffffff] underline decoration-dotted underline-offset-4"
-                aria-label={`Copy code ${data.code}`}
-              >
-                {data.code}
-              </button>
-              {copied === "code" && <span className="ml-1.5 font-semibold">Copied</span>}
-            </p>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="focus-ring press inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#25d366] px-5 text-sm font-bold text-[#ffffff] sm:flex-none"
-            >
-              <WhatsAppIcon className="h-[18px] w-[18px]" />
-              Share on WhatsApp
-            </a>
-            {canShare && (
-              <button
-                type="button"
-                onClick={share}
-                className="focus-ring press inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#ffffff]/15 px-5 text-sm font-semibold text-[#ffffff] hover:bg-[#ffffff]/25 sm:flex-none"
-              >
-                <Share2 size={17} aria-hidden="true" />
-                More ways
-              </button>
-            )}
-          </div>
+      <section className="ep-gradient relative overflow-hidden rounded-[26px] p-[18px] text-[#ffffff] shadow-[0_14px_30px_-14px_rgb(99_102_241/0.6)]">
+        <span className="text-[13.5px] opacity-90">You&apos;ve earned so far</span>
+        <Amount value={rewards.total} />
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          {[
+            ["Gift cashback", rewards.gift],
+            ["From invites", rewards.referral],
+          ].map(([k, v]) => (
+            <span key={k} className="flex flex-col gap-0.5 rounded-2xl bg-[#ffffff]/[0.16] px-3 py-2.5">
+              <span className="text-[12px] opacity-85">{k}</span>
+              <span className="text-[16px] font-bold tabular-nums">{formatNaira(v)}</span>
+            </span>
+          ))}
         </div>
       </section>
 
-      <section aria-label="Your invite results" className="grid grid-cols-3 gap-3 sm:gap-4">
-        {[
-          { label: "Friends joined", value: data.invited, icon: Users },
-          { label: "Rewards paid", value: data.rewarded, icon: Sparkles },
-          { label: "You've earned", value: formatNaira(data.earned), icon: Gift },
-        ].map((s) => (
-          <div key={s.label} className="card p-4 sm:p-5">
-            <s.icon size={18} className="text-violet-500" aria-hidden="true" />
-            <p className="mt-2 font-display text-xl font-extrabold text-ink-900 sm:text-2xl">{s.value}</p>
-            <p className="mt-0.5 text-xs text-ink-500 sm:text-sm">{s.label}</p>
-          </div>
-        ))}
-      </section>
+      <GiftCard />
 
-      <section aria-labelledby="how-heading" className="card p-5 sm:p-6">
-        <h2 id="how-heading" className="font-display text-lg font-bold text-ink-800">
-          How it works
-        </h2>
-        <ol className="mt-4 grid gap-4 sm:grid-cols-3">
-          {steps.map((step, i) => (
-            <li key={step.title} className="flex gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                <step.icon size={19} aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-sm font-bold text-ink-800">
-                  {i + 1}. {step.title}
-                </span>
-                <span className="mt-0.5 block text-sm text-ink-500">{step.text}</span>
-              </span>
-            </li>
+      <section aria-labelledby="invite-title" className={`${card} flex flex-col gap-3`}>
+        <span>
+          <span id="invite-title" className="block text-[15.5px] font-bold text-ink-900">
+            Invite friends, earn {formatNaira(refs.reward)} each
+          </span>
+          <span className="mt-0.5 block text-[12.5px] text-ink-500">Paid when they add {formatNaira(refs.minTopup)} or more</span>
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={`Copy invite code ${refs.code}`}
+            className="focus-ring press flex h-11 min-w-0 flex-1 items-center justify-between rounded-[14px] bg-slate-100 px-3"
+          >
+            <span className="truncate text-[15px] font-bold tracking-[0.04em] text-ink-900">{refs.code}</span>
+            <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-ink-500">
+              {copied && <Check size={14} aria-hidden="true" />}
+              {copied ? "Copied" : "Copy"}
+            </span>
+          </button>
+          <button type="button" onClick={share} className="ep-gradient focus-ring press flex h-11 shrink-0 items-center rounded-[14px] px-4 text-[13.5px] font-bold text-[#ffffff]">
+            Share link
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ["Joined", refs.invited || 0],
+            ["Rewarded", refs.rewarded || 0],
+            ["Waiting", waiting],
+          ].map(([k, v]) => (
+            <span key={k} className="flex flex-col items-center gap-px rounded-xl bg-slate-100 py-2">
+              <span className="text-[16px] font-bold tabular-nums text-ink-900">{v}</span>
+              <span className="text-[11px] text-ink-500">{k}</span>
+            </span>
           ))}
-        </ol>
+        </div>
       </section>
 
-      <section aria-labelledby="friends-heading">
-        <h2 id="friends-heading" className="mb-3 font-display text-lg font-bold text-ink-800">
-          Your friends
-        </h2>
-        {data.friends.length === 0 ? (
-          <div className="card px-5 py-10 text-center">
-            <p className="text-sm font-semibold text-ink-700">No one has joined with your link yet.</p>
-            <p className="mt-1 text-sm text-ink-500">Share it with a few friends to get started.</p>
-          </div>
+      <section aria-labelledby="recent-title" className="card rounded-[22px] px-3.5 py-1.5">
+        <div className="flex h-[38px] items-center justify-between">
+          <h2 id="recent-title" className="text-[15px] font-semibold text-ink-900">Recent rewards</h2>
+          {rewards.recent.length > 3 && (
+            <button type="button" onClick={() => setAll((v) => !v)} className="focus-ring rounded text-[13px] text-ink-500">
+              {all ? "Show less" : "See all"}
+            </button>
+          )}
+        </div>
+        {list.length === 0 ? (
+          <p className="border-t border-slate-200 py-4 text-[13px] text-ink-500">
+            No rewards yet. Open today&apos;s gift box or invite a friend to get started.
+          </p>
         ) : (
-          <ul className="card divide-y divide-slate-100 overflow-hidden">
-            {data.friends.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-ink-800">{f.name}</span>
-                  <span className="block text-xs text-ink-500">Joined {formatDate(f.joinedAt)}</span>
-                </span>
-                {f.status === "rewarded" ? (
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                    +{formatNaira(data.reward)} paid
+          <ul>
+            {list.map((r) => {
+              const gift = r.kind === "gift";
+              const who = gift ? "" : r.description.replace(/^Referral reward · ?/, "").trim();
+              return (
+                <li key={r.id} className="flex h-[50px] items-center gap-2.5 border-t border-slate-200">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] text-[13px] font-extrabold ${
+                      gift ? "bg-[#fef3c7] text-[#b45309] dark:bg-[#3a2a08] dark:text-[#fcd34d]" : "bg-[#ede9fe] text-[#4f46e5] dark:bg-[#1e1b3a] dark:text-[#a5b4fc]"
+                    }`}
+                  >
+                    {gift ? "₦" : (who || "I").charAt(0).toUpperCase()}
                   </span>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                    Waiting for top-up
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-semibold text-ink-900">
+                      {gift ? "Gift box cashback" : who ? `${who} joined and topped up` : "Invite reward"}
+                    </span>
+                    <span className="block text-[11.5px] text-ink-500">{formatDateTime(r.createdAt)}</span>
                   </span>
-                )}
-              </li>
-            ))}
+                  <span className="text-[14px] font-bold tabular-nums text-[#15803d] dark:text-[#4ade80]">+{formatNaira(r.amount)}</span>
+                </li>
+              );
+            })}
           </ul>
         )}
-        <p className="mt-3 text-xs text-ink-400">
-          One reward per friend. Rewards go into your wallet to spend on EscriptPay and can&apos;t be withdrawn. Accounts made with
-          your own phone number don&apos;t count.
-        </p>
       </section>
     </div>
   );

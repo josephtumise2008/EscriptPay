@@ -1,6 +1,6 @@
 const express = require("express");
 const { requireAuth } = require("../middleware/auth");
-const { getWallet, getBalance, fundWallet, verifyFunding, quoteFunding, removeCard, getAccount, createAccount } = require("../controllers/walletController");
+const { getWallet, getRewards, getBalance, fundWallet, verifyFunding, quoteFunding, removeCard, getAccount, createAccount } = require("../controllers/walletController");
 
 const { requireVerifiedEmail } = require("../services/email/verification");
 
@@ -9,6 +9,7 @@ const router = express.Router();
 router.use(requireAuth);
 
 router.get("/", getWallet);
+router.get("/rewards", getRewards);
 router.get("/balance", getBalance);
 router.get("/quote", quoteFunding);
 router.post("/fund", requireVerifiedEmail, fundWallet);

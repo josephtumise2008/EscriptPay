@@ -2,426 +2,174 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  Search,
-  FilterX,
-  ShoppingBag,
-  Inbox,
-  Download,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import TransactionCard from "@/components/TransactionCard";
-import EmptyState from "@/components/EmptyState";
-import Select from "@/components/ui/Select";
+import { AlertCircle, Loader2 } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { getTransactions, getNetworks, errorMessage } from "@/lib/api";
-import { formatDateTime, formatNaira } from "@/lib/format";
-import { statusLabel, statusBadge } from "@/lib/transactions";
+import OrderBadge, { orderTitle, orderTo } from "@/components/OrderBadge";
+import { getTransactions, errorMessage } from "@/lib/api";
+import { formatNaira } from "@/lib/format";
+import { orderState, ORDER_PILL } from "@/lib/orderState";
 
-const STATUS_OPTIONS = ["all", "successful", "pending", "failed"];
-const TYPE_OPTIONS = ["all", "data", "airtime", "bills"];
-const PAGE_SIZES = [10, 25, 50];
+// History tab (2026 design): filter chips, then orders grouped by day.
 
-const toDateInput = (ts) => {
-  const d = new Date(ts);
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
+const FILTERS = [
+  ["all", "All"],
+  ["data", "Data"],
+  ["airtime", "Airtime"],
+  ["bills", "Bills"],
+];
+const PAGE = 20;
+
+const lagosDay = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(d));
+const lagosTime = (d) =>
+  new Intl.DateTimeFormat("en-NG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(d));
+
+const dayLabel = (key, now) => {
+  const today = lagosDay(now);
+  const yesterday = lagosDay(now - 86400000);
+  if (key === today) return "Today";
+  if (key === yesterday) return "Yesterday";
+  const [y, m, d] = key.split("-").map(Number);
+  const sameYear = String(y) === today.slice(0, 4);
+  return new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d))
+  );
 };
 
 export default function HistoryPage() {
-  const [rows, setRows] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [networks, setNetworks] = useState([]);
-
-  const [search, setSearch] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [status, setStatus] = useState("all");
   const [type, setType] = useState("all");
-  const [network, setNetwork] = useState("all");
-  const [dateFilter, setDateFilter] = useState("all");
+  const [rows, setRows] = useState([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [today, setToday] = useState("");
-
-  useEffect(() => {
-    setToday(toDateInput(Date.now()));
-  }, []);
-
-  useEffect(() => {
-    getNetworks()
-      .then(setNetworks)
-      .catch(() => {});
-  }, []);
-
-  const fromDate = today
-    ? dateFilter === "7d"
-      ? toDateInput(new Date(today).getTime() - 7 * 86400000)
-      : dateFilter === "30d"
-        ? toDateInput(new Date(today).getTime() - 30 * 86400000)
-        : ""
-    : "";
-
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState("");
+  const [now, setNow] = useState(0);
   const seq = useRef(0);
-  const load = useCallback(async () => {
+
+  const load = useCallback(async (filter, p) => {
     const mine = ++seq.current;
     try {
-      const params = {
-        q: search.trim() || undefined,
-        status: status === "all" ? undefined : status,
-        type: type === "all" ? undefined : type,
-        network: network === "all" ? undefined : network,
-        from: fromDate || undefined,
-        page,
-        limit: pageSize,
-      };
-      const data = await getTransactions(params);
-      // A slower answer to an older search must not replace a newer one.
+      const data = await getTransactions({ type: filter === "all" ? undefined : filter, page: p, limit: PAGE });
       if (mine !== seq.current) return;
-      setRows(data.transactions || []);
-      setPagination(data.pagination || { page: 1, limit: pageSize, total: 0, pages: 1 });
+      setNow(Date.now());
+      setRows((old) => (p === 1 ? data.transactions || [] : [...old, ...(data.transactions || [])]));
+      setPage(p);
+      setPages(data.pagination?.pages || 1);
       setError("");
     } catch (err) {
-      if (mine !== seq.current) return;
-      setError(errorMessage(err, "Unable to load transactions."));
+      if (mine === seq.current) setError(errorMessage(err, "Could not load your history."));
     } finally {
       if (mine === seq.current) {
         setLoading(false);
-        setSearching(false);
+        setMore(false);
       }
     }
-  }, [search, status, type, network, fromDate, page, pageSize]);
+  }, []);
 
   useEffect(() => {
-    // Keep the current list on screen while a new search loads; only the
-    // very first load shows the full loading state.
-    setSearching(true);
-    const t = setTimeout(load, search ? 250 : 0);
-    return () => clearTimeout(t);
-  }, [load, search]);
+    load(type, 1);
+  }, [type, load]);
 
-  const resetPage = () => setPage(1);
-  useEffect(() => {
-    resetPage();
-  }, [status, type, network, dateFilter, pageSize]);
-
-  const clearFilters = () => {
-    setSearch("");
-    setStatus("all");
-    setType("all");
-    setNetwork("all");
-    setDateFilter("all");
-    setPage(1);
-  };
-
-  const noFilters =
-    !search.trim() && status === "all" && type === "all" && network === "all" && dateFilter === "all";
-
-  const activeFilterCount =
-    (search.trim() ? 1 : 0) +
-    (status !== "all" ? 1 : 0) +
-    (type !== "all" ? 1 : 0) +
-    (network !== "all" ? 1 : 0) +
-    (dateFilter !== "all" ? 1 : 0);
-
-  const exportCSV = () => {
-    const header = [
-      "Transaction ID", "Type", "Network", "Plan", "Phone", "Amount (NGN)",
-      "Status", "Created At",
-    ];
-    const lines = [header.join(",")];
-    for (const t of rows) {
-      lines.push(
-        [
-          t.transactionId,
-          t.type,
-          `"${t.network}"`,
-          `"${(t.plan || "").replace(/"/g, '""')}"`,
-          t.phone,
-          t.amount,
-          t.status,
-          new Date(t.createdAt).toISOString(),
-        ].join(",")
-      );
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `escriptpay-transactions-${toDateInput(Date.now())}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const emptyState = (
-    <EmptyState
-      icon={<FilterX size={24} />}
-      title={noFilters ? "No transactions yet" : "No matching transactions"}
-      description={
-        noFilters
-          ? "Your completed test data and airtime purchases will appear here."
-          : "Try adjusting your search or filters."
-      }
-      action={
-        noFilters ? (
-          <Link
-            href="/buy-data"
-            className="gradient-btn focus-ring inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold brand-contrast"
-          >
-            <ShoppingBag size={16} />
-            Buy Data
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="focus-ring inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-cyan-700 ring-1 ring-cyan-200 hover:bg-cyan-50"
-          >
-            <FilterX size={16} />
-            Clear filters
-          </button>
-        )
-      }
-    />
-  );
+  const groups = [];
+  for (const tx of rows) {
+    const key = lagosDay(tx.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.items.push(tx);
+    else groups.push({ key, items: [tx] });
+  }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
-              Transaction History
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-500 sm:text-base">
-              All your purchases in one place{pagination.total > 0 ? ` — ${pagination.total} total.` : "."}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {rows.length > 0 && (
-              <button
-                type="button"
-                onClick={exportCSV}
-                className="focus-ring btn-secondary px-3.5 py-2"
-              >
-                <Download size={15} aria-hidden="true" />
-                Export CSV
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+    <div className="-mt-2 flex flex-col gap-2.5 lg:mt-0 lg:max-w-2xl">
+      <h1 className="sr-only">History</h1>
 
-      <div className="card p-4 sm:p-5">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="relative flex-1">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-400">
-                <Search size={17} aria-hidden="true" />
-              </span>
-              <label htmlFor="tx-search" className="sr-only">
-                Search transactions
-              </label>
-              <input
-                id="tx-search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by network, plan, phone or ID..."
-                className="input-base pl-11 text-base sm:text-sm"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:flex lg:gap-3 [&>div]:lg:w-44">
-              <div>
-                <Select
-                  id="tx-date"
-                  label="Filter by date"
-                  value={dateFilter}
-                  onChange={setDateFilter}
-                  options={[
-                    { value: "all", label: "All dates" },
-                    { value: "7d", label: "Last 7 days" },
-                    { value: "30d", label: "Last 30 days" },
-                  ]}
-                />
-              </div>
-              <div>
-                <Select
-                  id="tx-type"
-                  label="Filter by type"
-                  value={type}
-                  onChange={setType}
-                  align="right"
-                  options={TYPE_OPTIONS.map((t) => ({ value: t, label: t === "all" ? "All types" : t === "data" ? "Data" : t === "airtime" ? "Airtime" : "TV, power & exams" }))}
-                />
-              </div>
-              <div>
-                <Select
-                  id="tx-network"
-                  label="Filter by network"
-                  value={network}
-                  onChange={setNetwork}
-                  options={[{ value: "all", label: "All networks" }, ...networks.map((n) => ({ value: n.name, label: n.name }))]}
-                />
-              </div>
-              <div>
-                <Select
-                  id="tx-status"
-                  label="Filter by status"
-                  value={status}
-                  onChange={setStatus}
-                  align="right"
-                  options={STATUS_OPTIONS.map((st) => ({ value: st, label: st === "all" ? "All statuses" : statusLabel(st) }))}
-                />
-              </div>
-            </div>
-          </div>
-
-          {activeFilterCount > 0 && (
-            <div className="flex items-center gap-2 text-xs text-ink-500">
-              <span>{activeFilterCount} active filter{activeFilterCount === 1 ? "" : "s"}</span>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="focus-ring inline-flex items-center gap-1 rounded-md font-semibold text-cyan-600 hover:text-cyan-700"
-              >
-                <FilterX size={13} />
-                Clear all
-              </button>
-            </div>
-          )}
-        </div>
+      <div role="tablist" aria-label="Filter orders" className="grid grid-cols-4 gap-1.5">
+        {FILTERS.map(([value, label]) => {
+          const on = type === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                if (on) return;
+                setLoading(true);
+                setRows([]);
+                setType(value);
+              }}
+              className={`focus-ring press h-[34px] rounded-full text-[13px] ${on ? "bg-ink-900 font-bold text-slate-50" : "card font-medium text-ink-900"}`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
-      {loading && (
-        <div className="card p-6">
-          <LoadingSpinner size={32} label="Loading transactions..." />
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <LoadingSpinner />
         </div>
-      )}
-
-      {!loading && error && (
-        <div className="card p-6">
-          <p className="flex items-center gap-2 text-sm font-medium text-red-600">
-            <Inbox size={18} />
-            {error}
-          </p>
+      ) : error && rows.length === 0 ? (
+        <div role="alert" className="card flex flex-wrap items-center gap-2 rounded-[22px] p-5 text-sm font-medium text-red-600">
+          <AlertCircle size={18} aria-hidden="true" />
+          {error}
+          <button type="button" onClick={() => load(type, 1)} className="font-bold underline underline-offset-2">
+            Try again
+          </button>
         </div>
-      )}
-
-      {!loading && !error && pagination.total === 0 && (
-        <div>{emptyState}</div>
-      )}
-
-      {!loading && !error && pagination.total > 0 && rows.length === 0 && (
-        <div>{emptyState}</div>
-      )}
-
-      {!loading && !error && rows.length > 0 && (
-        <div className={`transition-opacity ${searching ? "opacity-60" : ""}`} aria-busy={searching}>
-          {/* Desktop table */}
-          <div className="hidden lg:block">
-            <table className="w-full border-separate border-spacing-y-2">
-              <caption className="sr-only">Test transactions</caption>
-              <thead>
-                <tr className="text-left text-xs font-bold uppercase tracking-wide text-ink-500">
-                  <th scope="col" className="px-4 py-2">ID</th>
-                  <th scope="col" className="px-4 py-2">Type</th>
-                  <th scope="col" className="px-4 py-2">Network</th>
-                  <th scope="col" className="px-4 py-2">Plan</th>
-                  <th scope="col" className="px-4 py-2">Phone</th>
-                  <th scope="col" className="px-4 py-2">Amount</th>
-                  <th scope="col" className="px-4 py-2">Date</th>
-                  <th scope="col" className="px-4 py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((t) => (
-                  <tr
-                    key={t._id}
-                    className="card transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]"
-                  >
-                    <td className="rounded-l-2xl px-4 py-3.5">
-                      <Link
-                        href={`/history/${t._id}`}
-                        className="focus-ring rounded font-mono text-xs text-cyan-600 hover:underline"
-                      >
-                        {t.transactionId}
+      ) : rows.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 rounded-[22px] px-5 py-10 text-center">
+          <p className="text-[15px] font-semibold text-ink-900">No orders here yet</p>
+          <p className="text-[13px] text-ink-500">What you buy shows up here with its status.</p>
+          <Link href="/buy-data" className="ep-gradient focus-ring press mt-1 flex h-10 items-center rounded-full px-5 text-[14px] font-bold text-[#ffffff]">
+            Buy data
+          </Link>
+        </div>
+      ) : (
+        <>
+          {groups.map((g) => (
+            <section key={g.key} aria-label={dayLabel(g.key, now)} className="card rounded-[22px] px-3.5 py-0.5">
+              <h2 className="flex h-[34px] items-center text-[12.5px] font-semibold text-ink-500">{dayLabel(g.key, now)}</h2>
+              <ul>
+                {g.items.map((tx) => {
+                  const pill = ORDER_PILL[orderState(tx, now)];
+                  return (
+                    <li key={tx._id} className="border-t border-slate-200">
+                      <Link href={`/history/${tx._id}`} className="focus-ring flex h-[62px] items-center gap-[11px] rounded-lg">
+                        <OrderBadge tx={tx} size={38} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14.5px] font-semibold text-ink-900">{orderTitle(tx)}</span>
+                          <span className="block truncate text-[12px] text-ink-500">
+                            {orderTo(tx)} · {lagosTime(tx.createdAt)}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-[14.5px] font-bold tabular-nums text-ink-900">{formatNaira(tx.amount)}</span>
+                          <span className={`rounded-full px-2 py-px text-[10.5px] font-bold ${pill.cls}`}>{pill.label}</span>
+                        </span>
                       </Link>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs font-semibold capitalize text-ink-500">
-                      {t.type}
-                    </td>
-                    <td className="px-4 py-3.5 text-sm font-bold text-ink-800">{t.network}</td>
-                    <td className="px-4 py-3.5 text-sm text-ink-600">{t.plan}</td>
-                    <td className="px-4 py-3.5 text-sm text-ink-600">{t.phone}</td>
-                    <td className="px-4 py-3.5 text-sm font-bold text-ink-800">
-                      {formatNaira(t.amount)}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-ink-500">{formatDateTime(t.createdAt)}</td>
-                    <td className="rounded-r-2xl px-4 py-3.5">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusBadge(t.status)}`}>
-                        {statusLabel(t.status)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile / tablet cards */}
-          <div className="space-y-3 lg:hidden">
-            {rows.map((t) => (
-              <TransactionCard key={t._id} transaction={t} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-            <div className="flex items-center gap-2 text-sm text-ink-500">
-              <Select
-                id="page-size"
-                label="Results per page"
-                size="sm"
-                className="w-36"
-                value={pageSize}
-                onChange={(v) => setPageSize(Number(v))}
-                options={PAGE_SIZES.map((n) => ({ value: n, label: `${n} per page` }))}
-              />
-              <span>
-                Page {pagination.page} of {pagination.pages} ({pagination.total} result
-                {pagination.total === 1 ? "" : "s"})
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={pagination.page <= 1 || loading}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-ink-600 transition-colors hover:border-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft size={15} />
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
-                disabled={pagination.page >= pagination.pages || loading}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-ink-600 transition-colors hover:border-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-                <ChevronRight size={15} />
-              </button>
-            </div>
-          </div>
-        </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {page < pages && (
+            <button
+              type="button"
+              disabled={more}
+              onClick={() => {
+                setMore(true);
+                load(type, page + 1);
+              }}
+              className="card focus-ring press flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-ink-900 disabled:opacity-60"
+            >
+              {more && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+              {more ? "Loading" : "Show older orders"}
+            </button>
+          )}
+          {error && <p role="alert" className="text-center text-[12.5px] text-red-500">{error}</p>}
+        </>
       )}
     </div>
   );
