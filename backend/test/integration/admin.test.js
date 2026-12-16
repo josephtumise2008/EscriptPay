@@ -13,6 +13,7 @@ process.env.PAYMENT_SERVICE = "test";
 process.env.VTU_SERVICE = "test";
 process.env.TEST_PAYMENT_DELAY_MS = "0";
 process.env.TEST_VTU_DELAY_MS = "0";
+process.env.OWNER_ORDERS_ENABLED = "true";
 
 const mongoose = require("mongoose");
 const app = require("../../src/server");
@@ -184,4 +185,19 @@ test("owner can buy data/airtime for himself from the supplier balance; not coun
 
   assert.equal((await admin.get("/api/admin/overview?days=7")).body.totals.sales, salesBefore, "self-orders are not sales");
   assert.equal((await admin.get("/api/admin/self-order")).body.recent.length, 2);
+});
+
+test("owner orders are refused while OWNER_ORDERS_ENABLED is not true", { skip }, async () => {
+  const before = process.env.OWNER_ORDERS_ENABLED;
+  process.env.OWNER_ORDERS_ENABLED = "false";
+  try {
+    await signup("owner-off@example.com");
+    await User.updateOne({ email: "owner-off@example.com" }, { $set: { role: "admin" } });
+    const admin = createClient(srv.baseUrl);
+    assert.equal((await admin.post("/api/auth/login", { email: "owner-off@example.com", password: "password123" })).status, 200);
+    const res = await admin.post("/api/admin/self-order", { type: "airtime", network: "MTN", amount: 100, phone: "08031234567", clientReference: "self-off-0001" });
+    assert.equal(res.status, 403);
+  } finally {
+    process.env.OWNER_ORDERS_ENABLED = before;
+  }
 });

@@ -69,8 +69,30 @@ const selfOrderInfo = async (req, res) => {
 // POST /api/admin/self-order
 //   { type: "data", planId, phone, clientReference }
 //   { type: "airtime", network, amount, phone, clientReference }
+// Owner orders spend the ClubKonnect balance with no payment, so they are
+// OFF unless OWNER_ORDERS_ENABLED=true is set (Vercel env), and every one is
+// emailed to the owner with where it came from.
+const ownerOrdersEnabled = () => String(process.env.OWNER_ORDERS_ENABLED || "").toLowerCase() === "true";
+
+const notifyOwnerOrder = (req, tx) => {
+  const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim() || "unknown";
+  const agent = String(req.headers["user-agent"] || "unknown").slice(0, 200);
+  require("../services/alerts")
+    .sendToOwner(`EscriptPay: owner order ${tx.transactionId} (paid from ClubKonnect)`, [
+      `${tx.network} ${tx.type === "airtime" ? "airtime" : tx.plan} to ${tx.phone}, cost N${tx.amount}.`,
+      `Placed from the Business page at ${new Date(tx.createdAt || Date.now()).toISOString()} from IP ${ip}.`,
+      `Device: ${agent}`,
+      "If this wasn't you: change your EscriptPay password now (it signs out every device) and set OWNER_ORDERS_ENABLED=false in Vercel.",
+    ])
+    .catch((error) => logEvent("owner.notify_failed", { message: error && error.message }));
+};
+
 const selfOrder = async (req, res) => {
   try {
+    if (!ownerOrdersEnabled()) {
+      logEvent("owner.self_order_blocked", { user: String(req.userId) });
+      return res.status(403).json({ success: false, message: "Owner orders are turned off. Set OWNER_ORDERS_ENABLED=true in Vercel to use them." });
+    }
     const b = req.body || {};
     const phoneCheck = validateNigerianPhone(b.phone);
     if (!phoneCheck.valid) return res.status(400).json({ success: false, message: phoneCheck.message });
@@ -131,6 +153,7 @@ const selfOrder = async (req, res) => {
       throw error;
     }
     logEvent("owner.self_order", { transactionId: created.transactionId, type: spec.type });
+    notifyOwnerOrder(req, created);
 
     let { tx } = await lifecycle.fulfillOrder(created);
     if (tx && ["processing", "unknown"].includes(tx.providerStatus)) {
