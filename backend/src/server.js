@@ -119,7 +119,16 @@ app.get("/api/health", (req, res) => {
 // Public, non-secret runtime configuration for the frontend.
 app.get("/api/config", (req, res) => {
   // The OneSignal App ID is public (it is in every subscribed browser).
-  res.json({ success: true, config: { ...publicConfig(), pushAppId: (process.env.ONESIGNAL_APP_ID || "").trim() || null } });
+  const { maintenanceOn, MAINTENANCE_MESSAGE } = require("./middleware/maintenance");
+  res.set("Cache-Control", "no-store");
+  res.json({
+    success: true,
+    config: {
+      ...publicConfig(),
+      pushAppId: (process.env.ONESIGNAL_APP_ID || "").trim() || null,
+      maintenance: maintenanceOn() ? { message: MAINTENANCE_MESSAGE } : null,
+    },
+  });
 });
 
 // On Vercel, start connecting to MongoDB while the function boots instead of
@@ -140,6 +149,8 @@ app.use("/api", async (req, res, next) => {
     });
   }
 });
+
+app.use(require("./middleware/maintenance").maintenanceGuard);
 
 app.use("/api/plans", planRoutes);
 app.use("/api/networks", networkRoutes);

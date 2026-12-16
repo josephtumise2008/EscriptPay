@@ -8,6 +8,8 @@ import Logo from "@/components/Logo";
 import WalletPill from "@/components/WalletBalance";
 import ThemeToggle from "@/components/ThemeToggle";
 import ThemeSwitch from "@/components/ThemeSwitch";
+import MaintenanceScreen from "@/components/MaintenanceScreen";
+import { getAppConfig } from "@/lib/api";
 import BackgroundGradient from "@/components/BackgroundGradient";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import NotificationBell from "@/components/NotificationBell";
@@ -196,6 +198,19 @@ export default function DashboardShell({ children }) {
     setPreviousUrl(recordVisit(url));
   }, [pathname]);
 
+  // Maintenance mode (set on the server): customers see a notice instead of
+  // the app; the admin keeps full access with a reminder banner.
+  const [maintenance, setMaintenance] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getAppConfig()
+      .then((c) => active && setMaintenance(c?.maintenance || null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
   // "Good morning / afternoon / evening" in Lagos time, set after mount.
   const [greeting, setGreeting] = useState("Welcome back,");
   useEffect(() => {
@@ -219,6 +234,7 @@ export default function DashboardShell({ children }) {
   }
 
   if (!user || user.needsEmailVerification) return null;
+  if (maintenance && user.role !== "admin") return <MaintenanceScreen name={user.name} />;
 
   const tabTitle = TAB_TITLES[pathname];
   const back = BACK_ROUTES.find((r) => r.match(pathname));
@@ -319,6 +335,11 @@ export default function DashboardShell({ children }) {
         <main className={`flex-1 px-3 pt-5 sm:px-6 lg:px-8 lg:py-8 ${isFullScreen(pathname) ? "pb-0" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}`}>
           {/* Keyed by route: only the page content fades in on navigation —
               the sidebar and header stay put and never re-animate. */}
+          {maintenance && (
+            <p role="status" className="mx-auto mb-3 max-w-6xl rounded-2xl bg-[#fef3c7] px-4 py-2.5 text-[13px] font-semibold text-[#92400e]">
+              Maintenance mode is on: customers see the &quot;back within 48 hours&quot; notice and can&apos;t buy or top up.
+            </p>
+          )}
           <div key={pathname} className="route-enter mx-auto max-w-6xl">
             {children}
           </div>

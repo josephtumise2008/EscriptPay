@@ -70,6 +70,7 @@ test("public config exposes mode only, never secrets", async () => {
     currency: "NGN",
     virtualAccounts: false,
     pushAppId: null,
+    maintenance: null,
   });
   assert.ok(!JSON.stringify(res.body).includes("sk_test"));
 });
