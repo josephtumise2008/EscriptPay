@@ -74,17 +74,17 @@ test("failed card-paid order is flagged for a refund; wallet-paid is left for th
   assert.equal(wallet.doc().needsReview, false);
 });
 
-test("an unclear supplier code (ClubKonnect 299) keeps the order open and puts it up for review", async () => {
+test("an unclear supplier code (e.g. 799) keeps the order open and puts it up for review", async () => {
   const { lifecycle, doc } = setup({
     tx: { providerStatus: "processing", status: "pending", paymentStatus: "successful", paymentProvider: "wallet", providerReference: "6722765452" },
-    query: { outcome: "unknown", statusCode: 299, status: "ORDER_COMPLETED" },
+    query: { outcome: "unknown", statusCode: 799, status: "ORDER_PROCESSED" },
   });
   const r = await lifecycle.reconcileOrder("t1");
   assert.equal(r.outcome, "pending");
   assert.equal(doc().providerStatus, "processing");
   assert.equal(doc().needsReview, true);
-  assert.equal(doc().failureReason, "supplier_unclear_299");
-  assert.equal(doc().providerStatusCode, "299");
+  assert.equal(doc().failureReason, "supplier_unclear_799");
+  assert.equal(doc().providerStatusCode, "799");
 });
 
 test("an order still not settled after an hour goes to review", async () => {

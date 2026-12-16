@@ -94,7 +94,7 @@ test("status codes map to safe outcomes", () => {
     [{ statuscode: "417", status: "ORDER_ERROR" }, "failed"],
     [{ statuscode: "509", status: "ORDER_CANCELLED" }, "failed"],
     [{ statuscode: "899", status: "ORDER_REFUNDED" }, "failed"],
-    [{ statuscode: "299", status: "ORDER_COMPLETED" }, "unknown"],
+    [{ statuscode: "299", status: "ORDER_COMPLETED" }, "delivered"],
     [{ statuscode: "799", status: "ORDER_PROCESSED" }, "unknown"],
     [{ status: "INVALID_CREDENTIALS" }, "failed"],
     [{ status: "ORDER_RECEIVED" }, "accepted"],

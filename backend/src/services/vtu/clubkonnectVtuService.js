@@ -122,13 +122,18 @@ const get = async (path, params) => {
 //   delivered | accepted (not final yet) | failed (definitively not delivered) | unknown
 const OUTCOME_BY_CODE = (code) => {
   if (code === 200) return "delivered";
+  // 299 "ORDER_COMPLETED - Unspecified error after completion stage": ClubKonnect
+  // shows these orders as Completed and has charged for them, so treat as
+  // delivered. If a customer says it never arrived, raise a dispute with
+  // ClubKonnect (a refund from EscriptPay would pay for it twice).
+  if (code === 299) return "delivered";
   if ([100, 201, 300, 412].includes(code)) return "accepted";
   if (code === 602) return "failed"; // on hold: "credited back for failed Txn"
   if (code >= 600 && code <= 606) return "accepted"; // on hold, auto-retried
   if (code >= 400 && code <= 418) return "failed"; // order error: not processed
   if (code >= 500 && code <= 598) return "failed"; // cancelled
   if (code === 899) return "failed"; // refunded
-  return "unknown"; // 199/299/399/499/599/699/799 and anything new
+  return "unknown"; // 199/399/499/599/699/799 and anything new
 };
 
 const OUTCOME_BY_TEXT = (status) => {
