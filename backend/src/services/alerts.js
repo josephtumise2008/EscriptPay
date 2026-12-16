@@ -149,7 +149,7 @@ const lowBalanceAlert = async () => {
 };
 
 const runAlerts = async () => {
-  const [review, balance, stuck] = await Promise.all([
+  const [review, balance, stuck, pausedPlans] = await Promise.all([
     reviewAlerts().catch((e) => {
       logEvent("alerts.review_failed", { message: e && e.message });
       return 0;
@@ -159,8 +159,14 @@ const runAlerts = async () => {
       logEvent("alerts.stuck_failed", { message: e && e.message });
       return 0;
     }),
+    require("./planHealth")
+      .pauseFailingPlans()
+      .catch((e) => {
+        logEvent("alerts.plan_pause_failed", { message: e && e.message });
+        return 0;
+      }),
   ]);
-  return { reviewAlerts: review, stuckAlerts: stuck, supplierBalance: balance ? balance.balance : null, lowBalanceAlerted: Boolean(balance && balance.alerted) };
+  return { reviewAlerts: review, stuckAlerts: stuck, pausedPlans, supplierBalance: balance ? balance.balance : null, lowBalanceAlerted: Boolean(balance && balance.alerted) };
 };
 
 module.exports = { runAlerts, reviewAlerts, stuckAlerts, lowBalanceAlert, sendToOwner };

@@ -509,6 +509,9 @@ const createTestTransaction = async (req, res) => {
     if (!plan || plan.active === false) {
       return res.status(400).json({ success: false, message: "Selected plan is no longer available." });
     }
+    if (plan.isPaused()) {
+      return res.status(409).json({ success: false, code: "plan_paused", message: "This plan isn't going through on the network right now. Please choose another plan." });
+    }
     if (!Number.isFinite(plan.price) || plan.price <= 0) {
       return res.status(400).json({ success: false, message: "Selected plan is no longer available." });
     }

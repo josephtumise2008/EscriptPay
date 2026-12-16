@@ -18,6 +18,7 @@
     "fix:costs": "node scripts/fixCosts.js",
     "order:check": "node scripts/orderCheck.js",
     "audit:orders": "node scripts/auditOrders.js",
+    "plans:toggle": "node scripts/planToggle.js",
     "backup:make": "node scripts/backup.js make",
     "backup:restore": "node scripts/backup.js restore"
   },

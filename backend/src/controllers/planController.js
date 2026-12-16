@@ -10,7 +10,8 @@ const getPlans = async (req, res) => {
   try {
     // Plans explicitly marked inactive are hidden; older plans without the
     // field are treated as active.
-    const plans = await Plan.find({ active: { $ne: false } });
+    // Plans paused for repeated failures are hidden until the pause ends.
+    const plans = await Plan.find(Plan.availableFilter());
 
     // Same for everyone: let Vercel's CDN serve it for 2 minutes (and an
     // older copy for up to 10 more while it refreshes), so busy times don't

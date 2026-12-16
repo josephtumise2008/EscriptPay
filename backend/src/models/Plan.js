@@ -47,6 +47,12 @@ const planSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    // Paused automatically after repeated failed / unresponsive orders
+    // (services/planHealth.js). Hidden and not for sale until this time.
+    pausedUntil: { type: Date },
+    pausedAt: { type: Date },
+    pauseReason: { type: String, trim: true },
   },
   {
     timestamps: true,
@@ -61,9 +67,20 @@ planSchema.set("toJSON", {
     delete ret.costPrice;
     delete ret.provider;
     delete ret.providerPlanId;
+    delete ret.pausedAt;
+    delete ret.pauseReason;
     return ret;
   },
 });
+
+// For sale right now: active and not paused.
+planSchema.statics.availableFilter = (now = new Date()) => ({
+  active: { $ne: false },
+  $or: [{ pausedUntil: { $exists: false } }, { pausedUntil: null }, { pausedUntil: { $lte: now } }],
+});
+planSchema.methods.isPaused = function isPaused(now = new Date()) {
+  return Boolean(this.pausedUntil && new Date(this.pausedUntil) > now);
+};
 
 const Plan = mongoose.model("Plan", planSchema);
 
