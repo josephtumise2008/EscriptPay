@@ -24,6 +24,14 @@ const when = (d) =>
   new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(d));
 const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
+// Everything printed is also saved to .local/audit-report-<date>.txt.
+const reportLines = [];
+const print = console.log.bind(console);
+console.log = (...args) => {
+  reportLines.push(args.join(" "));
+  print(...args);
+};
+
 const run = async () => {
   const days = Math.min(120, Math.max(1, parseInt(option("days") || "7", 10)));
   const mongoose = await connect(option("db"));
@@ -39,14 +47,14 @@ const run = async () => {
   const sent = await Transaction.find({
     mode,
     createdAt: { $gte: since },
-    $or: [{ providerReference: { $exists: true, $nin: [null, ""] } }, { fulfillmentStartedAt: { $exists: true } }],
+    $or: [{ providerReference: { $exists: true, $nin: [null, ""] } }, { fulfillmentStartedAt: { $exists: true } }, { paymentStatus: "successful" }],
   })
     .sort({ createdAt: 1 })
     .populate("user", "name email")
     .lean();
 
   const totals = { delivered: [0, 0], pending: [0, 0], failed: [0, 0] };
-  console.log(`1. Orders sent to ClubKonnect: ${sent.length}`);
+  console.log(`1. All orders (those with a CK order number reached ClubKonnect): ${sent.length}`);
   console.log("   date            our order               CK order     what                                   to               paid     cost     status      paid with  customer");
   for (const t of sent) {
     const bucket = t.status === "successful" ? "delivered" : t.status === "failed" ? "failed" : "pending";
@@ -71,7 +79,7 @@ const run = async () => {
   const dir = path.join(__dirname, "..", "..", ".local");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `clubkonnect-orders-${new Date().toISOString().slice(0, 10)}.csv`);
-  const header = ["date (Lagos)", "our order", "clubkonnect order", "type", "network/provider", "plan", "to", "paid (NGN)", "cost (NGN)", "status", "paid with", "customer"];
+  const header = ["date (Lagos)", "our order", "clubkonnect order", "type", "network/provider", "plan", "to", "paid (NGN)", "cost (NGN)", "status", "paid with", "customer", "delivery", "failure reason", "error code", "supplier code", "attempts", "admin action"];
   const lines = sent.map((t) =>
     [
       when(t.createdAt),
@@ -86,6 +94,12 @@ const run = async () => {
       t.status,
       t.paymentProvider,
       t.user ? t.user.email : "",
+      t.providerStatus,
+      t.failureReason,
+      t.purchaseErrorCode,
+      t.providerStatusCode,
+      t.fulfillmentAttempts,
+      t.adminResolution ? t.adminResolution.action : "",
     ]
       .map(csvCell)
       .join(",")
@@ -124,6 +138,9 @@ const run = async () => {
   console.log(`4. Wallet-paid orders with no wallet payment found: ${unpaid.length}`);
   for (const t of unpaid) console.log(`   ${when(t.createdAt)}  ${t.transactionId}  ${t.phone}  ₦${t.amount}  ${t.user ? t.user.email : "-"}`);
 
+  const reportFile = path.join(dir, `audit-report-${new Date().toISOString().slice(0, 10)}.txt`);
+  fs.writeFileSync(reportFile, reportLines.join("\n"));
+  print(`\nFull report saved: ${reportFile}`);
   console.log(
     "\nNext: open ClubKonnect's transaction history for the same days. Any ClubKonnect order number that isn't in list 1 did not come from EscriptPay.\n"
   );

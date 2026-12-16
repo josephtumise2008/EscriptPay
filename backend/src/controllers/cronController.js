@@ -27,7 +27,7 @@ const sweep = async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ success: false });
   const started = Date.now();
   try {
-    const checked = await refreshStaleOrders({}, { limit: 30 });
+  const checked = await refreshStaleOrders({}, { limit: 30 });
     const alerts = await runAlerts();
     const result = { checkedOrders: checked, ...alerts, ms: Date.now() - started };
     logEvent("cron.sweep", result);

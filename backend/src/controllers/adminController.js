@@ -172,53 +172,25 @@ const overview = async (req, res) => {
   }
 };
 
-// POST /api/admin/transactions/:id/resolve { action, note }
-//   refunded  — you refunded the customer (e.g. from the Paystack dashboard)
-//   delivered — you confirmed with the supplier that it was delivered
-//   dismissed — nothing to do
+// POST /api/admin/transactions/:id/resolve { action: "dismissed", note }
+// Orders settle themselves from ClubKonnect's answer: delivered when it says
+// Completed, refunded to the wallet automatically when it cancels or fails.
+// Manual "refunded" / "delivered" were removed (a manual refund of an order
+// ClubKonnect later delivered cost money twice). Only "dismissed" remains,
+// to clear an item from the list; it changes no money and no order status.
 const resolveTransaction = async (req, res) => {
   const { id } = req.params;
   const action = (req.body || {}).action;
   const note = typeof (req.body || {}).note === "string" ? req.body.note.trim().slice(0, 300) : "";
-  if (!mongoose.isValidObjectId(id) || !["refunded", "delivered", "dismissed"].includes(action)) {
-    return res.status(400).json({ success: false, message: "Choose refunded, delivered or dismissed." });
+  if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, message: "Invalid order." });
+  if (action !== "dismissed") {
+    return res.status(410).json({ success: false, message: "Orders now settle automatically from ClubKonnect. Manual refund and delivered were removed." });
   }
-  const adminResolution = { action, note, at: new Date(), by: req.userId };
-
-  // Wallet orders: "refunded" means put the money back in the customer's
-  // wallet now. The refund is keyed to the order, so it can't happen twice.
-  if (action === "refunded") {
-    const current = await Transaction.findOne({ _id: id, needsReview: true }).lean();
-    if (!current) return res.status(404).json({ success: false, message: "That order no longer needs review." });
-    if (current.paymentProvider === "wallet") {
-      const failed = await Transaction.findOneAndUpdate(
-        { _id: id, needsReview: true, providerStatus: { $ne: "successful" } },
-        { $set: { providerStatus: "failed", status: "failed", failureReason: "refunded_by_admin" } },
-        { returnDocument: "after" }
-      );
-      if (!failed) return res.status(409).json({ success: false, message: "This order was delivered, so it can't be refunded." });
-      const refund = await wallet.refundOrder(failed);
-      if (!["refunded", "already_refunded"].includes(refund.outcome)) {
-        return res.status(500).json({ success: false, message: "The refund didn't go through. Try again." });
-      }
-      await Transaction.updateOne(
-        { _id: id },
-        { $set: { needsReview: Boolean(refund.tx && refund.tx.needsReview), adminResolution, failureReason: "refunded_by_admin" } }
-      );
-      if (refund.outcome === "refunded") require("../services/orderNotify").notifyRefunded(refund.tx || failed);
-      logEvent("admin.resolved", { transactionId: failed.transactionId, action, wallet: refund.outcome });
-      return res.json({ success: true, refundedToWallet: true });
-    }
-  }
-
-  const set = {
-    needsReview: false,
-    adminResolution,
-  };
-  if (action === "delivered") Object.assign(set, { status: "successful", providerStatus: "successful", deliveredAt: new Date() });
-  if (action === "refunded") Object.assign(set, { status: "failed", failureReason: "refunded_by_admin" });
-
-  const tx = await Transaction.findOneAndUpdate({ _id: id, needsReview: true }, { $set: set }, { returnDocument: "after" });
+  const tx = await Transaction.findOneAndUpdate(
+    { _id: id, needsReview: true },
+    { $set: { needsReview: false, adminResolution: { action, note, at: new Date(), by: req.userId } } },
+    { returnDocument: "after" }
+  );
   if (!tx) return res.status(404).json({ success: false, message: "That order no longer needs review." });
   logEvent("admin.resolved", { transactionId: tx.transactionId, action });
   return res.json({ success: true });

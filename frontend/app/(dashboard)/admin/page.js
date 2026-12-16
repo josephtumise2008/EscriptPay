@@ -10,7 +10,6 @@ import {
   Wallet,
   AlertTriangle,
   CheckCircle2,
-  RotateCcw,
   XCircle,
   Mail,
   RefreshCw,
@@ -111,14 +110,7 @@ export default function AdminPage() {
   }, [user, load, router]);
 
   const resolve = async (tx, action) => {
-    const prompts = {
-      refunded:
-        tx.paymentProvider === "wallet"
-          ? `Refund ${formatNaira(tx.amount)} to ${tx.customer ? tx.customer.name : "the customer"}'s wallet now? Only do this if they did not get it.`
-          : "Only mark as refunded after you've refunded the customer (e.g. in your Paystack dashboard → Transactions → Refund). Continue?",
-      delivered: "Mark as delivered? Only do this after the customer or ClubKonnect confirms they got it.",
-      dismissed: "Dismiss this order from the list?",
-    };
+    const prompts = { dismissed: "Hide this order from the list? It changes no money and no order." };
     if (!window.confirm(prompts[action])) return;
     setBusyId(tx.id);
     try {
@@ -246,10 +238,13 @@ export default function AdminPage() {
               </h2>
               <span className="text-xs text-ink-500">{data.counts.pending} pending · {data.counts.failed} failed in range</span>
             </div>
+            <p className="mb-3 text-xs text-ink-500">
+              Orders settle by themselves: delivered when ClubKonnect completes them, and refunded to the customer&apos;s wallet automatically when ClubKonnect cancels them (it can take up to about an hour). Nothing here needs a refund from you.
+            </p>
             {data.needsReview.length === 0 ? (
               <div className="card flex items-center gap-3 p-5 text-sm text-ink-600">
                 <CheckCircle2 size={18} className="text-emerald-600" aria-hidden="true" />
-                Nothing needs attention. Failed wallet orders are refunded automatically.
+                Nothing needs attention.
               </div>
             ) : (
               <ul className="space-y-3">
@@ -273,12 +268,6 @@ export default function AdminPage() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={busyId === tx.id} onClick={() => resolve(tx, "refunded")} className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-slate-50 disabled:opacity-50">
-                          <RotateCcw size={13} aria-hidden="true" /> {tx.paymentProvider === "wallet" ? "Refund to wallet" : "Refunded"}
-                        </button>
-                        <button type="button" disabled={busyId === tx.id} onClick={() => resolve(tx, "delivered")} className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50">
-                          <CheckCircle2 size={13} aria-hidden="true" /> Delivered
-                        </button>
                         <button type="button" disabled={busyId === tx.id} onClick={() => resolve(tx, "dismissed")} className="focus-ring inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-500 hover:bg-slate-100 disabled:opacity-50">
                           <XCircle size={13} aria-hidden="true" /> Dismiss
                         </button>

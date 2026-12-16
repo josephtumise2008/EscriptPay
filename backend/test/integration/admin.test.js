@@ -77,14 +77,15 @@ test("admin can resolve an order that needs review", { skip }, async () => {
   await admin.post("/api/auth/login", { email: "owner@example.com", password: "password123" });
   const o = await admin.get("/api/admin/overview");
   assert.ok(o.body.needsReview.some((t) => t.transactionId === "ESCP-20261024-REVIEW"));
-  const r = await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded", note: "Refunded on Paystack" });
+  const r = await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "dismissed", note: "Checked" });
   assert.equal(r.status, 200);
   const after = await Transaction.findById(tx._id);
   assert.equal(after.needsReview, false);
-  assert.equal(after.adminResolution.action, "refunded");
+  assert.equal(after.adminResolution.action, "dismissed");
+  assert.equal(after.status, "failed");
 });
 
-test("refunding a wallet order under review puts the money back in the wallet, once", { skip }, async () => {
+test("manual refund and delivered are refused; money and order stay as they are", { skip }, async () => {
   const u = await User.findOne({ email: "customer@example.com" });
   const before = (u.walletBalances && u.walletBalances.test) || 0;
   const tx = await Transaction.create({
@@ -94,19 +95,13 @@ test("refunding a wallet order under review puts the money back in the wallet, o
   });
   const admin = createClient(srv.baseUrl);
   await admin.post("/api/auth/login", { email: "owner@example.com", password: "password123" });
-  const r = await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded" });
-  assert.equal(r.status, 200);
-  assert.equal(r.body.refundedToWallet, true);
-  const after = await User.findById(u._id);
-  assert.equal(after.walletBalances.test - before, 49100);
+  assert.equal((await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded" })).status, 410);
+  assert.equal((await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "delivered" })).status, 410);
+  assert.equal((await User.findById(u._id)).walletBalances.test - before, 0);
   const order = await Transaction.findById(tx._id);
-  assert.equal(order.status, "failed");
-  assert.equal(order.needsReview, false);
-  assert.equal(order.adminResolution.action, "refunded");
-  assert.equal(await WalletEntry.countDocuments({ reference: "RF-ESCP-20261210-UNCLR1" }), 1);
-  // A second tap does nothing.
-  assert.equal((await admin.post(`/api/admin/transactions/${tx._id}/resolve`, { action: "refunded" })).status, 404);
-  assert.equal((await User.findById(u._id)).walletBalances.test - before, 49100);
+  assert.equal(order.status, "pending");
+  assert.equal(order.providerStatus, "processing");
+  assert.equal(await WalletEntry.countDocuments({ reference: "RF-ESCP-20261210-UNCLR1" }), 0);
 });
 
 test("owner can look up a customer's wallet by email or phone; customers can't", { skip }, async () => {

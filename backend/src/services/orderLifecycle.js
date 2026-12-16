@@ -276,9 +276,10 @@ const createOrderLifecycle = ({ Transaction, Plan, payment, vtu, config, logEven
   // not confirmed ("processing"), or whose outcome was ambiguous ("unknown",
   // e.g. a timeout). Idempotent and throttled; never re-sends the purchase.
   //   -> { outcome: "delivered" | "failed" | "pending" | "skipped", tx }
-  // A wallet order still not settled after this goes to Needs review, so the
-  // owner can refund it straight away instead of the customer waiting.
-  const UNSETTLED_REVIEW_MINUTES = Number(config.unsettledReviewMinutes || 3);
+  // ClubKonnect retries an unresponsive network for up to an hour, then
+  // cancels (and the wallet is refunded automatically). An order still not
+  // settled after that is listed on the Business page for information.
+  const UNSETTLED_REVIEW_MINUTES = Number(config.unsettledReviewMinutes || 65);
   const UNSETTLED_REVIEW_MS = UNSETTLED_REVIEW_MINUTES * 60 * 1000;
 
   const reconcileOrder = async (txOrId, { minIntervalMs, source = "poll", notFoundGraceMs = NOT_FOUND_GRACE_MS } = {}) => {
