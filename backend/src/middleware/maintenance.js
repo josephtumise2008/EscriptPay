@@ -3,9 +3,9 @@
 // (cron, supplier callbacks, payment verification) and failed wallet orders
 // are still refunded automatically. Admin routes stay open.
 //
-// On by default while MAINTENANCE_DEFAULT_ON is true below. Override in
-// Vercel with MAINTENANCE_MODE=false (or =true). Never on in tests unless set.
-const MAINTENANCE_DEFAULT_ON = true;
+// Off by default (MAINTENANCE_DEFAULT_ON below). Turn on in Vercel with
+// MAINTENANCE_MODE=true (and redeploy). Never on in tests unless set.
+const MAINTENANCE_DEFAULT_ON = false;
 const MESSAGE = "EscriptPay is down for maintenance and will be back within 48 hours. Your wallet balance is safe. Sorry for the inconvenience.";
 
 const maintenanceOn = () => {

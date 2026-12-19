@@ -28,6 +28,8 @@ import { describePlan } from "@/components/PlanList";
 import InstallApp from "@/components/InstallApp";
 import GiftBoxCard from "@/components/GiftBox";
 import TopUpPeople from "@/components/TopUpPeople";
+import Poinsettia from "@/components/Poinsettia";
+import { isChristmasSeason } from "@/lib/season";
 import { BUSINESS } from "@/lib/data";
 
 // Home fits one phone screen (OPay-style): wallet, people, services, one
@@ -150,8 +152,17 @@ function Today({ cheapest }) {
 }
 
 // Promo slot: swipe, or it moves on by itself every 5 seconds.
-function Banners({ onGift }) {
+function Banners({ onGift, christmas }) {
   const slides = [
+    ...(christmas
+      ? [
+          {
+            key: "xmas",
+            title: "Merry Christmas from EscriptPay",
+            sub: "Thank you for buying with us this year. Season's greetings to you and yours.",
+          },
+        ]
+      : []),
     {
       key: "invite",
       href: "/refer",
@@ -199,7 +210,17 @@ function Banners({ onGift }) {
         className="flex snap-x snap-mandatory overflow-x-auto rounded-[24px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((sl) =>
-          sl.href ? (
+          sl.key === "xmas" ? (
+            <div
+              key={sl.key}
+              className="relative flex h-[108px] w-full shrink-0 snap-center flex-col justify-center gap-1 overflow-hidden bg-[linear-gradient(135deg,#7f1d1d_0%,#b91c1c_55%,#166534_130%)] pb-3 pl-4 pr-3.5 pt-2.5 text-left text-[#ffffff]"
+            >
+              <Poinsettia size={120} className="pointer-events-none absolute -bottom-7 -right-4" />
+              <Poinsettia size={42} className="pointer-events-none absolute -top-2.5 right-24 rotate-[20deg] opacity-90" />
+              <span className="relative max-w-[60%] text-[17px] font-bold leading-snug tracking-[-0.01em]">{sl.title}</span>
+              <span className="relative max-w-[60%] text-[12.5px] leading-snug opacity-90">{sl.sub}</span>
+            </div>
+          ) : sl.href ? (
             <Link key={sl.key} href={sl.href} className={slideCls}>
               {body(sl)}
             </Link>
@@ -252,6 +273,8 @@ function GiftSheet({ onClose }) {
 export default function DashboardPage() {
   const cheapest = useCheapest1GB();
   const [giftOpen, setGiftOpen] = useState(false);
+  const [christmas, setChristmas] = useState(false);
+  useEffect(() => setChristmas(isChristmasSeason()), []);
 
   // The morning notification opens /dashboard?gift=1.
   useEffect(() => {
@@ -269,15 +292,19 @@ export default function DashboardPage() {
         aria-label="Wallet"
         className="ep-gradient relative shrink-0 overflow-hidden rounded-[28px] p-5 text-[#ffffff] shadow-[0_14px_34px_-14px_rgb(99_102_241/0.6)]"
       >
-        <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
-          <path
-            d="M32 14l-13.4 13.4a3.4 3.4 0 004.8 4.8L36.8 18.8a6.6 6.6 0 00-9.3-9.3L13.6 24a9.6 9.6 0 0013.6 13.6"
-            stroke="#ffffff"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        {christmas ? (
+          <Poinsettia size={150} className="pointer-events-none absolute -right-9 -top-10 rotate-[-12deg] opacity-95 drop-shadow-[0_8px_18px_rgb(0_0_0/0.25)]" />
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" className="pointer-events-none absolute -right-14 -top-10 h-48 w-48 opacity-[0.12]">
+            <path
+              d="M32 14l-13.4 13.4a3.4 3.4 0 004.8 4.8L36.8 18.8a6.6 6.6 0 00-9.3-9.3L13.6 24a9.6 9.6 0 0013.6 13.6"
+              stroke="#ffffff"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="flex h-6 items-center gap-1 text-sm text-[#ffffff]/90">
@@ -372,7 +399,7 @@ export default function DashboardPage() {
         })}
       </nav>
 
-      <Banners onGift={() => setGiftOpen(true)} />
+      <Banners onGift={() => setGiftOpen(true)} christmas={christmas} />
 
       <Today cheapest={cheapest} />
 

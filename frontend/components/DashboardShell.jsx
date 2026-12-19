@@ -9,6 +9,8 @@ import WalletPill from "@/components/WalletBalance";
 import ThemeToggle from "@/components/ThemeToggle";
 import ThemeSwitch from "@/components/ThemeSwitch";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
+import WelcomeBackPopup from "@/components/WelcomeBackPopup";
+import { isChristmasSeason } from "@/lib/season";
 import { getAppConfig } from "@/lib/api";
 import BackgroundGradient from "@/components/BackgroundGradient";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -218,7 +220,7 @@ export default function DashboardShell({ children }) {
       const hour = Number(
         new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Lagos" }).format(new Date())
       );
-      setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+      setGreeting(isChristmasSeason() ? "Merry Christmas" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
     } catch {
       // keep "Welcome back,"
     }
@@ -349,6 +351,7 @@ export default function DashboardShell({ children }) {
       {!isFullScreen(pathname) && <MobileTabBar pathname={pathname} />}
 
       <LogoutErrorToast message={logoutError} />
+      {!maintenance && <WelcomeBackPopup />}
       <PushPrompt />
     </div>
   );
